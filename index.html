@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ALL YOU CAN EAT — mappa t-SNE 3D</title>
+<style>
+/* =====================================================================
+   TEMA — cambia qui colori e font della pagina
+   ===================================================================== */
+:root {
+  --bg: #0f1115;
+  --bg-grad: #181c24;
+  --panel: rgba(24, 27, 34, .86);
+  --panel-border: rgba(255,255,255,.09);
+  --text: #eceef2;
+  --muted: #8e95a3;
+  --accent: #ffb347;
+  --grid: rgba(255,255,255,.10);
+  --radius: 14px;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --panel-w: 290px;
+  --detail-w: 330px;
+}
+:root[data-theme="light"] {
+  --bg: #f4f1ea; --bg-grad: #ffffff;
+  --panel: rgba(255,255,255,.88); --panel-border: rgba(0,0,0,.09);
+  --text: #1c1e24; --muted: #6b7280; --accent: #d9480f; --grid: rgba(0,0,0,.14);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
+canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas#stage.dragging { cursor: grabbing; }
+canvas#stage.hovering { cursor: pointer; }
+
+.panel {
+  position: fixed; background: var(--panel); border: 1px solid var(--panel-border);
+  border-radius: var(--radius); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px rgba(0,0,0,.25);
+}
+#controls { top: max(14px, env(safe-area-inset-top)); left: 14px; width: var(--panel-w); max-height: calc(100% - 28px); overflow: auto; padding: 16px; }
+#controls h1 { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 2px; }
+#controls .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+.group { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--panel-border); }
+.group > .label { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: block; }
+.seg { display: flex; background: rgba(127,127,127,.14); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { flex: 1; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; padding: 7px 4px; border-radius: 8px; cursor: pointer; }
+.seg button.on { background: var(--accent); color: #111; font-weight: 600; }
+.row { display: flex; align-items: center; gap: 10px; font-size: 12.5px; margin: 8px 0; }
+.row > span:first-child { width: 92px; color: var(--muted); flex: none; }
+.row input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 7px 0; cursor: pointer; user-select: none; }
+.chk input { accent-color: var(--accent); }
+.dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.chk .n { margin-left: auto; color: var(--muted); font-size: 12px; }
+input[type=search] { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--panel-border); background: rgba(127,127,127,.12); color: var(--text); font: inherit; font-size: 13px; outline: none; }
+input[type=search]:focus { border-color: var(--accent); }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btns button { flex: 1 1 auto; border: 1px solid var(--panel-border); background: rgba(127,127,127,.12); color: var(--text); font: inherit; font-size: 12.5px; padding: 7px 10px; border-radius: 9px; cursor: pointer; }
+.btns button:hover { border-color: var(--accent); }
+.hint { color: var(--muted); font-size: 11.5px; line-height: 1.5; margin-top: 12px; }
+kbd { font: inherit; font-size: 10.5px; padding: 1px 5px; border: 1px solid var(--panel-border); border-radius: 4px; }
+
+#toggle { position: fixed; top: 14px; left: 14px; z-index: 5; display: none; border: 1px solid var(--panel-border); background: var(--panel); color: var(--text); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+
+#detail { top: max(14px, env(safe-area-inset-top)); right: 14px; width: var(--detail-w); max-height: calc(100% - 28px); overflow: auto; padding: 0; display: none; }
+#detail.open { display: block; }
+#detail img.hero { width: 100%; display: block; border-radius: var(--radius) var(--radius) 0 0; max-height: 300px; object-fit: cover; }
+#detail .body { padding: 14px 16px 16px; }
+#detail h2 { margin: 0 0 6px; font-size: 18px; }
+#detail .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 3px 9px; border-radius: 99px; background: rgba(127,127,127,.16); }
+#detail .id { color: var(--muted); font-size: 11.5px; margin-left: 8px; }
+#detail p { font-size: 13px; line-height: 1.55; margin: 12px 0 0; }
+#detail .close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 16px; cursor: pointer; }
+#detail .near-title { margin: 16px 0 8px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+#detail .near { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#detail .near img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
+#detail .near img:hover { border-color: var(--accent); }
+
+#tip { position: fixed; pointer-events: none; z-index: 10; background: rgba(10,10,12,.92); color: #fff; font-size: 12.5px; padding: 6px 10px; border-radius: 8px; transform: translate(12px, 12px); display: none; white-space: nowrap; }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; background: var(--bg); z-index: 20; transition: opacity .4s; }
+
+@media (max-width: 820px) {
+  #toggle { display: block; }
+  #controls { display: none; top: 58px; width: calc(100% - 28px); max-height: calc(100% - 72px); }
+  #controls.open { display: block; }
+  #detail { top: auto; bottom: 14px; left: 14px; right: 14px; width: auto; max-height: 55%; }
+  #detail img.hero { max-height: 160px; }
+}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<button id="toggle">☰ Controlli</button>
+
+<aside id="controls" class="panel">
+  <h1>All you can eat</h1>
+  <div class="sub"><span id="count">0</span> piatti · mappa t-SNE 3D</div>
+
+  <div class="group">
+    <span class="label">Come sono disposti i piatti</span>
+    <div class="seg" id="layoutSeg">
+      <button data-v="visivo" class="on" title="Vicini = foto con colori, texture e composizione simili">Visivo</button>
+      <button data-v="testo" title="Vicini = descrizioni simili (cucina, ingredienti, origine)">Testo</button>
+      <button data-v="misto" title="Un mix dei due">Misto</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <span class="label">Visualizzazione</span>
+    <div class="seg" id="modeSeg">
+      <button data-v="thumbs" class="on">Foto</button>
+      <button data-v="dots">Punti</button>
+      <button data-v="both">Foto + punti</button>
+    </div>
+    <div class="row"><span>Dimensione</span><input type="range" id="size" min="20" max="140" value="60"></div>
+    <div class="row"><span>Dispersione</span><input type="range" id="spread" min="40" max="200" value="100"></div>
+    <div class="row"><span>Prospettiva</span><input type="range" id="persp" min="0" max="100" value="55"></div>
+    <div class="row"><span>Sfumatura fondo</span><input type="range" id="fade" min="0" max="90" value="45"></div>
+    <label class="chk"><input type="checkbox" id="showBox" checked> Mostra cubo e assi</label>
+    <label class="chk"><input type="checkbox" id="showLabels"> Mostra i nomi</label>
+    <label class="chk"><input type="checkbox" id="auto" checked> Rotazione automatica</label>
+  </div>
+
+  <div class="group">
+    <span class="label">Categorie (clic per filtrare)</span>
+    <div id="legend"></div>
+  </div>
+
+  <div class="group">
+    <span class="label">Cerca</span>
+    <input type="search" id="q" placeholder="es. riso, fritto, Cina…">
+  </div>
+
+  <div class="group">
+    <div class="btns">
+      <button id="reset">Ricentra</button>
+      <button id="theme">Chiaro / scuro</button>
+      <button id="png">Salva PNG</button>
+    </div>
+    <div class="hint">
+      <b>Trascina</b> per ruotare · <b>rotella</b> o pinch per zoom · <b>Maiusc+trascina</b> (o tasto destro) per spostare.<br>
+      <kbd>Spazio</kbd> pausa rotazione · <kbd>R</kbd> ricentra · <kbd>Esc</kbd> chiudi scheda
+    </div>
+  </div>
+</aside>
+
+<aside id="detail" class="panel"></aside>
+<div id="tip"></div>
+<div id="loading">Carico le immagini…</div>
+
+<script src="data.js"></script>
+<script>
+/* =====================================================================
+   CONFIGURAZIONE — i valori che probabilmente vorrai toccare
+   ===================================================================== */
+const CONFIG = {
+  // colori per categoria (chiave = valore della colonna "category" nel CSV)
+  categoryColors: { "cibo straniero": "#ff6b6b", "cibo italiano": "#4ecdc4" },
+  fallbackColors: ["#ffd166", "#a78bfa", "#60a5fa", "#f472b6", "#34d399", "#fb923c"],
+  cameraDistance: 3.4,     // distanza della camera dal centro (più basso = prospettiva più forte)
+  autoRotateSpeed: 0.0035, // radianti per frame
+  transitionSpeed: 0.09,   // velocità dell'animazione tra un layout e l'altro (0–1)
+  thumbRadius: 9,          // arrotondamento angoli delle foto
+  neighbours: 5,           // quanti "più simili" mostrare nella scheda
+};
+
+/* =====================================================================
+   DATI
+   ===================================================================== */
+const items = window.TSNE_DATA;
+const N = items.length;
+const $ = id => document.getElementById(id);
+const cvs = $("stage"), ctx = cvs.getContext("2d");
+
+const cats = [...new Set(items.map(d => d.category))];
+const colorOf = {};
+cats.forEach((c, i) => colorOf[c] = CONFIG.categoryColors[c] || CONFIG.fallbackColors[i % CONFIG.fallbackColors.length]);
+items.forEach(d => d.color = colorOf[d.category]);
+
+const S = {                       // stato dell'interfaccia
+  yaw: 0.7, pitch: 0.28, zoom: 1, panX: 0, panY: 0,
+  layout: "visivo", mode: "thumbs",
+  size: 60, spread: 1, persp: .55, fade: .45,
+  box: true, labels: false, auto: true,
+  hidden: new Set(), query: "", hover: -1, sel: -1,
+};
+const cur = items.map(d => d.pos[S.layout].slice());   // posizioni correnti (animate)
+let tgt = cur.map(p => p.slice());
+let animating = false;
+
+/* ---------- caricamento miniature ---------- */
+const imgs = items.map(d => { const im = new Image(); im.src = d.thumb; return im; });
+Promise.all(imgs.map(im => im.decode().catch(() => {}))).then(() => {
+  $("loading").style.opacity = 0; setTimeout(() => $("loading").remove(), 450);
+});
+$("count").textContent = N;
+
+/* =====================================================================
+   PROIEZIONE 3D
+   ===================================================================== */
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cvs.width = W * DPR; cvs.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener("resize", resize); resize();
+
+function project(x, y, z) {
+  x *= S.spread; y *= S.spread; z *= S.spread;
+  const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
+  const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+  const y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+  const base = Math.min(W, H) * .38 * S.zoom;
+  const dist = CONFIG.cameraDistance;
+  const k = 1 + S.persp * (dist / (dist - z2) - 1);          // 0 = ortografica, 1 = prospettiva piena
+  return { sx: W / 2 + S.panX + x1 * base * k, sy: H / 2 + S.panY - y1 * base * k, z: z2, k };
+}
+
+/* =====================================================================
+   DISEGNO
+   ===================================================================== */
+function isVisible(i) { return !S.hidden.has(items[i].category); }
+function matches(i) {
+  if (!S.query) return true;
+  const d = items[i];
+  return (d.subject + " " + d.notes + " " + d.category).toLowerCase().includes(S.query);
+}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function drawBox() {
+  const g = css("--grid"), c = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(p => project(...p));
+  const E = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  ctx.lineWidth = 1; ctx.strokeStyle = g; ctx.beginPath();
+  E.forEach(([a, b]) => { ctx.moveTo(c[a].sx, c[a].sy); ctx.lineTo(c[b].sx, c[b].sy); });
+  ctx.stroke();
+  // assi colorati dal centro
+  const o = project(0, 0, 0);
+  [["x", [1.15, 0, 0], "#ff6b6b"], ["y", [0, 1.15, 0], "#6bd27f"], ["z", [0, 0, 1.15], "#5aa9ff"]].forEach(([n, v, col]) => {
+    const p = project(...v);
+    ctx.strokeStyle = col; ctx.globalAlpha = .55; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(o.sx, o.sy); ctx.lineTo(p.sx, p.sy); ctx.stroke();
+    ctx.globalAlpha = .9; ctx.fillStyle = col; ctx.font = "600 11px " + css("--font");
+    ctx.fillText(n.toUpperCase(), p.sx + 4, p.sy - 4);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function roundRect(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+let order = [], proj = [];
+function render() {
+  ctx.fillStyle = css("--bg"); ctx.fillRect(0, 0, W, H);
+  const gr = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * .7);
+  gr.addColorStop(0, css("--bg-grad")); gr.addColorStop(1, css("--bg"));
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+
+  if (S.box) drawBox();
+
+  proj = cur.map(p => project(p[0], p[1], p[2]));
+  order = [...Array(N).keys()].filter(isVisible).sort((a, b) => proj[a].z - proj[b].z);   // dal fondo al davanti
+
+  const sizeBase = S.size * Math.sqrt(S.zoom);
+  ctx.font = "500 12px " + css("--font"); ctx.textBaseline = "top";
+
+  for (const i of order) {
+    const p = proj[i], d = items[i], match = matches(i);
+    const depth = (p.z + 1.8) / 3.6;                         // 0 = fondo, 1 = davanti
+    let alpha = (1 - S.fade) + S.fade * Math.max(0, Math.min(1, depth));
+    if (!match) alpha *= .12;
+    const sz = sizeBase * p.k;
+    ctx.globalAlpha = alpha;
+
+    if (S.mode !== "thumbs") {                               // punti
+      const r = Math.max(3, sz * (S.mode === "both" ? .09 : .16));
+      ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, 7); ctx.fill();
+    }
+    if (S.mode !== "dots") {                                 // foto
+      const im = imgs[i], half = sz / 2, y0 = S.mode === "both" ? p.sy - sz - 6 : p.sy - half;
+      const x0 = p.sx - half;
+      ctx.save(); roundRect(x0, y0, sz, sz, CONFIG.thumbRadius * p.k); ctx.clip();
+      if (im.naturalWidth) {
+        const s = Math.min(im.naturalWidth, im.naturalHeight);                    // ritaglio quadrato centrato
+        ctx.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, x0, y0, sz, sz);
+      } else { ctx.fillStyle = "#444"; ctx.fillRect(x0, y0, sz, sz); }
+      ctx.restore();
+      ctx.lineWidth = Math.max(1.5, 2.5 * p.k); ctx.strokeStyle = d.color;
+      roundRect(x0, y0, sz, sz, CONFIG.thumbRadius * p.k); ctx.stroke();
+      p.rect = [x0, y0, sz, sz];
+    } else p.rect = null;
+
+    if ((S.labels || i === S.hover || i === S.sel) && match) {
+      ctx.globalAlpha = Math.max(alpha, .85); ctx.fillStyle = css("--text");
+      const ty = p.rect ? p.rect[1] + p.rect[3] + 4 : p.sy + 8;
+      const tw = ctx.measureText(d.subject).width;
+      ctx.fillStyle = css("--bg"); ctx.globalAlpha = .7; ctx.fillRect(p.sx - tw / 2 - 4, ty - 1, tw + 8, 17);
+      ctx.globalAlpha = 1; ctx.fillStyle = css("--text"); ctx.fillText(d.subject, p.sx - tw / 2, ty + 1);
+    }
+    if (i === S.sel || i === S.hover) {                      // anello di evidenziazione
+      ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = i === S.sel ? css("--accent") : css("--text");
+      if (p.rect) { roundRect(p.rect[0] - 3, p.rect[1] - 3, p.rect[2] + 6, p.rect[3] + 6, CONFIG.thumbRadius * p.k + 2); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.arc(p.sx, p.sy, Math.max(7, sz * .2), 0, 7); ctx.stroke(); }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* =====================================================================
+   ANIMAZIONE
+   ===================================================================== */
+function frame() {
+  if (S.auto && !drag) S.yaw += CONFIG.autoRotateSpeed;
+  if (animating) {
+    let moving = false;
+    for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) {
+      const d = tgt[i][k] - cur[i][k];
+      if (Math.abs(d) > 1e-4) { cur[i][k] += d * CONFIG.transitionSpeed; moving = true; } else cur[i][k] = tgt[i][k];
+    }
+    animating = moving;
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+
+function setLayout(name) {
+  S.layout = name; tgt = items.map(d => d.pos[name].slice()); animating = true;
+  document.querySelectorAll("#layoutSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === name));
+  if (S.sel >= 0) showDetail(S.sel);        // aggiorna i "più simili"
+}
+
+/* =====================================================================
+   INTERAZIONE (mouse + touch)
+   ===================================================================== */
+let drag = false, moved = 0, last = null;
+const pointers = new Map();
+let pinch0 = 0;
+
+function pick(mx, my) {
+  for (let j = order.length - 1; j >= 0; j--) {          // dal più vicino al più lontano
+    const i = order[j], p = proj[i];
+    if (!matches(i)) continue;
+    if (p.rect) { const [x, y, w, h] = p.rect; if (mx >= x && mx <= x + w && my >= y && my <= y + h) return i; }
+    else if (Math.hypot(mx - p.sx, my - p.sy) < Math.max(8, S.size * p.k * .2)) return i;
+  }
+  return -1;
+}
+
+cvs.addEventListener("contextmenu", e => e.preventDefault());
+cvs.addEventListener("pointerdown", e => {
+  cvs.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  drag = true; moved = 0; last = { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2 };
+  cvs.classList.add("dragging");
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); }
+});
+cvs.addEventListener("pointermove", e => {
+  const tip = $("tip");
+  if (!drag) {
+    const h = pick(e.clientX, e.clientY);
+    if (h !== S.hover) { S.hover = h; cvs.classList.toggle("hovering", h >= 0); }
+    if (h >= 0) { tip.style.display = "block"; tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px";
+      tip.textContent = items[h].subject + " · " + items[h].category; } else tip.style.display = "none";
+    return;
+  }
+  tip.style.display = "none";
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {                                   // pinch = zoom
+    const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch0) S.zoom = Math.max(.25, Math.min(6, S.zoom * d / pinch0)); pinch0 = d; moved = 99; return;
+  }
+  const dx = e.clientX - last.x, dy = e.clientY - last.y; moved += Math.abs(dx) + Math.abs(dy);
+  last.x = e.clientX; last.y = e.clientY;
+  if (last.pan) { S.panX += dx; S.panY += dy; }
+  else { S.yaw += dx * .0065; S.pitch = Math.max(-1.45, Math.min(1.45, S.pitch + dy * .0065)); }
+});
+function endPointer(e) {
+  const wasClick = moved < 5 && pointers.size <= 1;
+  pointers.delete(e.pointerId); pinch0 = 0;
+  if (pointers.size === 0) { drag = false; cvs.classList.remove("dragging"); }
+  if (wasClick && e.type === "pointerup") {
+    const h = pick(e.clientX, e.clientY);
+    if (h >= 0) { S.sel = h; showDetail(h); } else if (e.target === cvs) { closeDetail(); }
+  }
+}
+cvs.addEventListener("pointerup", endPointer); cvs.addEventListener("pointercancel", endPointer);
+cvs.addEventListener("pointerleave", () => { if (!drag) { S.hover = -1; $("tip").style.display = "none"; } });
+cvs.addEventListener("wheel", e => {
+  e.preventDefault();
+  S.zoom = Math.max(.25, Math.min(6, S.zoom * Math.exp(-e.deltaY * .0012)));
+}, { passive: false });
+
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "search") { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.key === " ") { e.preventDefault(); S.auto = !S.auto; $("auto").checked = S.auto; }
+  if (e.key === "r" || e.key === "R") resetView();
+  if (e.key === "Escape") closeDetail();
+});
+
+function resetView() { Object.assign(S, { yaw: .7, pitch: .28, zoom: 1, panX: 0, panY: 0 }); }
+
+/* =====================================================================
+   SCHEDA DETTAGLIO + "PIÙ SIMILI"
+   ===================================================================== */
+function nearest(i, n) {
+  const a = cur[i];
+  return items.map((_, j) => j).filter(j => j !== i && isVisible(j))
+    .map(j => [j, (a[0] - tgt[j][0]) ** 2 + (a[1] - tgt[j][1]) ** 2 + (a[2] - tgt[j][2]) ** 2])
+    .sort((x, y) => x[1] - y[1]).slice(0, n).map(x => x[0]);
+}
+function showDetail(i) {
+  const d = items[i], nn = nearest(i, CONFIG.neighbours);
+  $("detail").innerHTML = `
+    <button class="close" aria-label="Chiudi">✕</button>
+    <img class="hero" src="${d.img}" alt="${d.subject}">
+    <div class="body">
+      <h2>${d.subject}</h2>
+      <span class="chip"><span class="dot" style="background:${d.color}"></span>${d.category}</span><span class="id">${d.id}</span>
+      <p>${d.notes || "<i>Nessuna nota.</i>"}</p>
+      <div class="near-title">Più vicini nella mappa (${S.layout})</div>
+      <div class="near">${nn.map(j => `<img data-j="${j}" src="${items[j].thumb}" title="${items[j].subject}">`).join("")}</div>
+    </div>`;
+  $("detail").classList.add("open");
+  $("detail").querySelector(".close").onclick = closeDetail;
+  $("detail").querySelectorAll(".near img").forEach(im => im.onclick = () => { S.sel = +im.dataset.j; showDetail(S.sel); });
+}
+function closeDetail() { S.sel = -1; $("detail").classList.remove("open"); }
+
+/* =====================================================================
+   PANNELLO CONTROLLI
+   ===================================================================== */
+document.querySelectorAll("#layoutSeg button").forEach(b => b.onclick = () => setLayout(b.dataset.v));
+document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => {
+  S.mode = b.dataset.v; document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x === b));
+});
+$("size").oninput = e => S.size = +e.target.value;
+$("spread").oninput = e => S.spread = +e.target.value / 100;
+$("persp").oninput = e => S.persp = +e.target.value / 100;
+$("fade").oninput = e => S.fade = +e.target.value / 100;
+$("showBox").onchange = e => S.box = e.target.checked;
+$("showLabels").onchange = e => S.labels = e.target.checked;
+$("auto").onchange = e => S.auto = e.target.checked;
+$("q").oninput = e => S.query = e.target.value.trim().toLowerCase();
+$("reset").onclick = resetView;
+$("theme").onclick = () => {
+  const r = document.documentElement; r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light";
+};
+$("png").onclick = () => cvs.toBlob(b => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "mappa-tsne.png"; a.click();
+});
+$("toggle").onclick = () => $("controls").classList.toggle("open");
+
+const legend = $("legend");
+cats.forEach(c => {
+  const n = items.filter(d => d.category === c).length;
+  const l = document.createElement("label"); l.className = "chk";
+  l.innerHTML = `<input type="checkbox" checked><span class="dot" style="background:${colorOf[c]}"></span>${c}<span class="n">${n}</span>`;
+  l.querySelector("input").onchange = e => { e.target.checked ? S.hidden.delete(c) : S.hidden.add(c); };
+  legend.appendChild(l);
+});
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
