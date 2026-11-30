@@ -279,31 +279,48 @@ function render() {
   if (S.box) drawBox();
 
   proj = cur.map(p => project(...p));
-  order = [...Array(N).keys()].filter(isVisible).sort((a, b) => proj[a].z - proj[b].z);   // dal fondo al davanti
+  order = [...Array(N).keys()].filter(isVisible).sort((a, b) => proj[a].z - proj[b].z);
 
   const sizeBase = S.size * Math.sqrt(S.zoom);
   ctx.font = "500 12px " + css("--font"); ctx.textBaseline = "top";
 
   for (const i of order) {
     const p = proj[i], d = items[i], match = matches(i);
-    const depth = (p.z + 1.8) / 3.6;                         // 0 = fondo, 1 = davanti
+    const depth = (p.z + 1.8) / 3.6;
     let alpha = (1 - S.fade) + S.fade * Math.max(0, Math.min(1, depth));
     if (!match) alpha *= .12;
-    const sz = sizeBase * p.k;
+
+    // --- ANIMAZIONE GOFFA AL CLIC ---
+    let sz = sizeBase * p.k;
+    let wobbleAngle = 0;
+    if (i === S.sel) {
+      if (!d.clickTime) d.clickTime = performance.now();
+      const t = (performance.now() - d.clickTime) / 1000;
+      if (t < 1.1) {
+        const decay = Math.exp(-t * 3.5);
+        sz *= 1 + Math.sin(t * 22) * 0.45 * decay;
+        wobbleAngle = Math.sin(t * 26) * 0.45 * decay;
+      }
+    } else { d.clickTime = 0; }
+
     ctx.globalAlpha = alpha;
 
-    if (S.mode !== "thumbs") {                               // punti
+    if (S.mode !== "thumbs") {
       const r = Math.max(3, sz * (S.mode === "both" ? .09 : .16));
       ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, 7); ctx.fill();
     }
-    if (S.mode !== "dots") {                                 // piatti rotondi
+    if (S.mode !== "dots") {
       const im = imgs[i], half = sz / 2, y0 = S.mode === "both" ? p.sy - sz - 6 : p.sy - half;
       const x0 = p.sx - half;
       const cx = x0 + half, cy = y0 + half;
-      const rOuter = half;            // bordo esterno piatto
-      const rInner = half * 0.78;     // incavo interno del cibo
+      const rOuter = half;
+      const rInner = half * 0.78;
 
-      // 1. Ombra e base in ceramica bianca
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(wobbleAngle);
+      ctx.translate(-cx, -cy);
+
       ctx.save();
       ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
       ctx.shadowBlur = rOuter * 0.28;
@@ -312,11 +329,9 @@ function render() {
       ctx.fillStyle = "#fcfcfc"; ctx.fill();
       ctx.restore();
 
-      // 2. Bordo esterno colorato della categoria
       ctx.lineWidth = Math.max(1.5, 2.5 * p.k); ctx.strokeStyle = d.color;
       ctx.beginPath(); ctx.arc(cx, cy, rOuter - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
 
-      // 3. Foto del cibo ritagliata a cerchio
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, rInner, 0, Math.PI * 2); ctx.clip();
       if (im.naturalWidth) {
@@ -325,10 +340,10 @@ function render() {
       } else { ctx.fillStyle = "#444"; ctx.fillRect(cx - rInner, cy - rInner, rInner * 2, rInner * 2); }
       ctx.restore();
 
-      // 4. Ombra interna dell'incavo del piatto
       ctx.lineWidth = Math.max(1, rOuter * 0.04); ctx.strokeStyle = "rgba(0, 0, 0, 0.14)";
       ctx.beginPath(); ctx.arc(cx, cy, rInner, 0, Math.PI * 2); ctx.stroke();
 
+      ctx.restore();
       p.rect = [x0, y0, sz, sz];
     } else p.rect = null;
 
@@ -340,7 +355,7 @@ function render() {
       ctx.fillStyle = css("--bg"); ctx.globalAlpha = .7; ctx.fillRect(p.sx - tw / 2 - 4, ty - 1, tw + 8, 17);
       ctx.globalAlpha = 1; ctx.fillStyle = css("--text"); ctx.fillText(d.subject, p.sx - tw / 2, ty + 1);
     }
-    if (i === S.sel || i === S.hover) {                      // anello rotondo di evidenziazione
+    if (i === S.sel || i === S.hover) {
       ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = i === S.sel ? css("--accent") : css("--text");
       if (p.rect) {
         const [rx, ry, rw] = p.rect;
@@ -350,7 +365,6 @@ function render() {
   }
   ctx.globalAlpha = 1;
 }
-
 /* =====================================================================
    ANIMAZIONE
    ===================================================================== */
