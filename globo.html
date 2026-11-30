@@ -84,7 +84,9 @@
     const ctx = canvas.getContext('2d');
 
     let W, H, R;
-    const projection = d3.geoOrthographic().clipAngle(90).rotate([-12, -28]);
+    let yaw = -12;
+    let pitch = -28;
+    const projection = d3.geoOrthographic().clipAngle(90).rotate(new Array(yaw, pitch));
     const path = d3.geoPath(projection, ctx);
     const graticule = d3.geoGraticule10();
 
@@ -92,7 +94,7 @@
       W = canvas.width = window.innerWidth;
       H = canvas.height = window.innerHeight;
       R = Math.min(W, H) * 0.36;
-      projection.scale(R).translate([W / 2, H / 2]);
+      projection.scale(R).translate(new Array(W / 2, H / 2));
     }
     window.addEventListener('resize', resize);
     resize();
@@ -100,13 +102,11 @@
     let worldLand = null;
     let worldBorders = null;
 
-    // Carica i dati ufficiali dei continenti e dei confini nazionali
     d3.json('https://unpkg.com').then(topology => {
       worldLand = topojson.feature(topology, topology.objects.land);
       worldBorders = topojson.mesh(topology, topology.objects.countries, (a, b) => a !== b);
     });
 
-    // Rotazione con il mouse
     let dragging = false;
     let lastX = 0, lastY = 0;
 
@@ -114,9 +114,10 @@
     window.addEventListener('mouseup', () => dragging = false);
     window.addEventListener('mousemove', e => {
       if (!dragging) return;
-      const rot = projection.rotate();
       const k = 75 / projection.scale();
-      projection.rotate([rot[0] + (e.clientX - lastX) * k, Math.max(-75, Math.min(75, rot[1] - (e.clientY - lastY) * k))]);
+      yaw += (e.clientX - lastX) * k;
+      pitch = Math.max(-75, Math.min(75, pitch - (e.clientY - lastY) * k));
+      projection.rotate(new Array(yaw, pitch));
       lastX = e.clientX;
       lastY = e.clientY;
     });
@@ -126,8 +127,8 @@
       const cx = W / 2, cy = H / 2;
 
       if (!dragging) {
-        const rot = projection.rotate();
-        projection.rotate([rot[0] + 0.15, rot[1]]);
+        yaw += 0.15;
+        projection.rotate(new Array(yaw, pitch));
       }
 
       // 1. Ombra esterna della sfera
