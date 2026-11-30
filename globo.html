@@ -196,4 +196,94 @@
       grad.addColorStop(1, '#52341b');
       ctx.fillStyle = grad;
       ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      // 3. Pori del sughero
+      for (const d of CORK_DOTS) {
+        const p = project(d.lat, d.lng);
+        if (p.z > 0) {
+          if (d.type === 0) ctx.fillStyle = 'rgba(65, 38, 15, 0.16)';
+          else if (d.type === 1) ctx.fillStyle = 'rgba(255, 245, 225, 0.15)';
+          else ctx.fillStyle = 'rgba(110, 68, 32, 0.13)';
+          ctx.fillRect(p.x, p.y, d.size, d.size);
+        }
+      }
 
+      // 4. Meridiani e paralleli
+      ctx.strokeStyle = 'rgba(70, 40, 18, 0.2)';
+      ctx.lineWidth = 0.8;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lng = -180; lng <= 180; lng += 4) {
+          const p = project(lat, lng);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else { started = false; }
+        }
+        ctx.stroke();
+      }
+      for (let lng = -180; lng < 180; lng += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lat = -85; lat <= 85; lat += 4) {
+          const p = project(lat, lng);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else { started = false; }
+        }
+        ctx.stroke();
+      }
+
+      // 5. Continenti dettagliati
+      ctx.fillStyle = 'rgba(72, 42, 19, 0.90)';
+      ctx.strokeStyle = 'rgba(235, 195, 145, 0.35)';
+      ctx.lineWidth = 0.85;
+      ctx.lineJoin = 'round';
+
+      for (const poly of CONTINENTS) {
+        ctx.beginPath();
+        let frontPoints = 0;
+        let started = false;
+        for (const pt of poly) {
+          const p = project(pt.lat, pt.lng);
+          if (p.z > -R * 0.08) {
+            frontPoints++;
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else {
+            started = false;
+          }
+        }
+        if (frontPoints > 2) {
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // 6. Ombreggiatura 3D sferica
+      const shade = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.35, cx, cy, R);
+      shade.addColorStop(0, 'rgba(255, 250, 240, 0.08)');
+      shade.addColorStop(0.65, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(0.9, 'rgba(25, 12, 4, 0.45)');
+      shade.addColorStop(1, 'rgba(15, 7, 2, 0.75)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      ctx.restore();
+
+      // 7. Riflesso bordo esterno
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(235, 200, 160, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+  </script>
+</body>
+</html>
