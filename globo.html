@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ALL YOU CAN EAT - Mappamondo 3D</title>
+  <script src="https://d3js.org"></script>
+  <script src="https://unpkg.com"></script>
   <style>
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
@@ -82,16 +84,29 @@
     const ctx = canvas.getContext('2d');
 
     let W, H, R;
+    const projection = d3.geoOrthographic().clipAngle(90).rotate([-12, -28]);
+    const path = d3.geoPath(projection, ctx);
+    const graticule = d3.geoGraticule10();
+
     function resize() {
       W = canvas.width = window.innerWidth;
       H = canvas.height = window.innerHeight;
       R = Math.min(W, H) * 0.36;
+      projection.scale(R).translate([W / 2, H / 2]);
     }
     window.addEventListener('resize', resize);
     resize();
 
-    let rotY = -0.22;
-    let rotX = 0.42;
+    let worldLand = null;
+    let worldBorders = null;
+
+    // Carica i dati ufficiali dei continenti e dei confini nazionali
+    d3.json('https://unpkg.com').then(topology => {
+      worldLand = topojson.feature(topology, topology.objects.land);
+      worldBorders = topojson.mesh(topology, topology.objects.countries, (a, b) => a !== b);
+    });
+
+    // Rotazione con il mouse
     let dragging = false;
     let lastX = 0, lastY = 0;
 
@@ -99,78 +114,23 @@
     window.addEventListener('mouseup', () => dragging = false);
     window.addEventListener('mousemove', e => {
       if (!dragging) return;
-      rotY += (e.clientX - lastX) * 0.005;
-      rotX = Math.max(-1.15, Math.min(1.15, rotX + (e.clientY - lastY) * 0.005));
+      const rot = projection.rotate();
+      const k = 75 / projection.scale();
+      projection.rotate([rot[0] + (e.clientX - lastX) * k, Math.max(-75, Math.min(75, rot[1] - (e.clientY - lastY) * k))]);
       lastX = e.clientX;
       lastY = e.clientY;
     });
 
-    const RAW_LANDS = [
-      "36,-9 37,-9 39,-9.5 41,-9 43,-9 43.5,-6 43.3,-2 45,-1.5 47,-2.5 48.5,-4.7 48.8,-2 49.5,0 51,2 52.5,4.5 53.5,7 54.5,8.5 57,8.5 57.5,10.5 55.5,10.5 54.5,12 54.3,14 54.8,18.5 56,21 59.5,24.5 60.5,28 60.5,22 63,21 65.5,24 65.5,25.5 63.5,20 60,18.5 58.5,16.5 56,13 58,11.5 59.5,10.5 58,7.5 60,5.2 62.5,6 65,11.5 68,15 70.5,23 71,28 69.5,32 67,41 64.5,40 60,44 55,48 50,46 47,39 45,34 44,28.5 42,28 41,29 40.5,26.5 39.5,24 37.5,24 36.5,22.5 38,21.5 39.5,20 41.5,19.5 43.5,16 45.5,13.8 45.2,12.3 44,12.5 42.5,14.2 41.2,16.5 40.2,18.4 39.2,17.2 38,16 38.2,15.6 39.5,15.8 40.8,14.2 41.8,12.5 43.5,10.3 44.3,9 43.8,7.8 43.2,5.5 42.5,3.2 41.3,2.1 39.5,-0.3 37.5,-1 36.2,-5.4",
-      "38.2,13.2 38.2,15.6 37.1,15.1 37.6,12.5",
-      "41.2,8.3 41.2,9.6 39.1,9.5 39.1,8.4",
-      "50.1,-5.5 51.5,-5 52,-4.5 53.3,-4.5 54.8,-4.5 56,-5.5 58.5,-5 58.6,-3.1 57.5,-1.8 56,-2.8 55,-1.5 53.5,0.1 52.7,1.7 51.4,1.4 50.8,-0.2 50.6,-2.5",
-      "51.6,-9.8 53.3,-10 54.5,-8.5 55.2,-6.5 54.2,-5.5 52.3,-6.3 51.8,-8.2",
-      "63.5,-20 64.5,-22.5 66.2,-23 66.4,-15 64.8,-13.8",
-      "35.8,-5.8 35.5,-2 36.8,3 37.2,10 34,10.5 32.5,14 31.2,16.5 32.8,21.5 31.5,26 31.4,32.3 29.5,32.6 27.5,34 24,35.5 20,37.3 15.5,39.5 12.2,43.5 11.8,51.2 8,50 4,47.5 -1.5,41.5 -6.5,39.2 -11,40.5 -16,40 -20,35 -24.5,35.3 -28.5,32.4 -33,28 -34.8,20 -34.2,18.3 -31,17.8 -26.5,15.1 -21.5,14 -16.5,11.8 -11,13.8 -5.5,12.2 0,9.4 4,9.2 4.5,6.5 6.3,3.5 5.2,-1.5 4.8,-6.5 7,-11.5 11,-15.5 14.7,-17.5 19.5,-16.5 23.5,-16 27.8,-13.1 31.5,-9.8 34,-7",
-      "-12.2,49.3 -16,50.2 -21,48.3 -25.4,47 -25,44.2 -20,44.3 -15.5,46.5",
-      "41.2,29 41.8,35 41.2,41.5 44,40 46,48 42,53 45,58 52,55 58,60 66,68 71,75 73.5,85 76.5,104 74,115 72,130 70,150 67.5,170 65.5,179 61,172 59.5,163 53,159 51.5,156.5 56,155.5 59,148 54,138 48,139.5 43,132 39.5,127.5 35.2,129 34.8,126.5 37.8,125.5 39.8,124 39.2,121.5 40.5,121 38,118 37.5,122.5 35.5,119.5 31.5,121.8 28,121.2 24.5,118.5 22.3,114.2 20.5,110 21.2,107.5 17.5,106.5 13.5,109.2 10.5,107 9.2,105 13.2,100.8 12.5,99.5 7.5,99 2.5,103.5 1.4,104 5.5,100.3 10.5,98.5 16.5,97.5 16.2,94.5 20.5,92.8 22.3,91.8 21.6,88.5 19.5,85.2 15.8,80.3 10.3,79.8 8.1,77.5 11.5,75.6 15.5,73.8 19.2,72.8 22.2,69 20.8,71.5 23.5,68.5 25.2,66.5 25.3,61 26.8,56.5 29.8,48.5 28.5,48.8 25.5,51.2 24.5,54.5 26.2,56.3 23.5,58.8 20.5,58.8 17,54.2 13,45 12.8,43.4 17.5,41.8 22.5,39 27.8,35.2 29.5,34.9 31.5,34.5 33.8,35.5 36.2,36 36.8,31 36.5,27.5 38.5,26.5 40.2,26.3",
-      "31.2,130.6 33.5,130.5 34.2,133 34.8,136.8 35.5,140.5 38.2,141.5 41.3,141.2 41.5,140.2 39.2,139.8 37.2,136.8 35.5,135.2 34.2,131.5",
-      "42,140.2 43.3,145.5 45.3,141.8 43.5,141.3",
-      "5.5,95.5 1.5,103.5 -5.8,105.8 -4.5,104.2 1,98.8",
-      "-6.1,106.5 -7.8,110.5 -8.5,114.5 -7.2,114.2 -6.5,110.5",
-      "1.5,109.2 6.8,116.8 4.5,118.8 -3.5,116.2 -3.2,111.5",
-      "18.4,121.5 14.5,121.5 13,123.8 15.5,120.2",
-      "9.5,125.5 6.2,126.2 6.8,122.2 8.8,123.5",
-      "70.5,-160 71.2,-156 69.8,-140 69.5,-133 71.5,-118 71.5,-96 68.5,-82 62.5,-78 55,-79.5 51.8,-78.8 54.5,-79.5 62,-77.5 60.5,-64.8 53.5,-56 47.2,-53.5 46.8,-56 49,-64.5 47.5,-69.5 45.2,-66.5 43.6,-65.5 45.2,-61.5 43.8,-69.8 41.8,-70 40.6,-74 38.5,-75.2 35.2,-75.6 32,-80.8 25.5,-80.2 25.2,-81.2 27.8,-82.7 30,-84.2 29.8,-89.5 29.2,-94.8 26,-97.2 21.5,-97.5 18.5,-94.5 18.8,-91.2 21.5,-89.8 21.4,-86.9 18.2,-87.9 15.8,-88.5 15,-83.2 11,-83.8 8.8,-79.5 7.5,-77.8 9.2,-79.8 8.5,-83 10.5,-85.8 13.5,-89.8 16,-94.5 16.8,-99.8 19.5,-105.2 23.5,-106.6 28,-111.2 31.5,-114.5 28,-112.8 23,-109.8 24.5,-111.8 28.5,-114.2 32.6,-117.2 34.5,-120.6 37.8,-122.5 42,-124.4 48.4,-124.7 51,-128 55,-131.5 59.5,-139.8 60.8,-147.5 59.2,-151.5 55,-162.5 58.5,-162 60.5,-165.5 63.5,-162 65.8,-168 68.5,-166",
-      "60,-44 64,-51.5 69,-53.5 76,-68 81.5,-55 83,-32 80,-18 74.5,-19.5 70,-22.5 65.5,-37.5",
-      "11.5,-74.5 12.2,-71.5 10.5,-67 10.6,-62 8.5,-60 6,-52.5 1.5,-50 -1.5,-48.5 -2.8,-41.8 -5.2,-35.3 -9.5,-35.6 -13.2,-38.6 -18.5,-39.7 -22.9,-42 -23.5,-45.2 -27.5,-48.6 -32.2,-52.2 -34.8,-55 -35.5,-57.2 -38.5,-57.8 -41,-62.8 -42.5,-64.2 -46.5,-66.5 -51.5,-69 -54.8,-66.5 -55,-70.5 -52.5,-74.5 -46.5,-75.5 -40,-73.8 -33,-71.6 -23.5,-70.5 -18.2,-70.4 -14,-76.3 -6,-81.1 -1.5,-80.8 3.5,-77.5 8,-77.2",
-      "-12.2,131 -11.5,136.5 -15.5,136.5 -17.5,140.8 -10.8,142.5 -15,145.3 -20.5,149 -25.5,153.1 -32.5,152.5 -37.5,150 -38.8,146.2 -38,141 -35.2,138.5 -34.8,135.8 -32,133.5 -32.2,126 -34,122 -35,117.8 -34.2,115 -27.5,114.1 -22,114.1 -18,122.2 -14.5,125.5 -14.8,129",
-      "-34.5,172.8 -37.5,178.3 -41.4,175.2 -39.2,173.8 -36.5,174.5",
-      "-41.2,174 -43.8,172.8 -46.5,168.5 -44.5,167.8 -41.5,171.8"
-    ];
-
-    const CONTINENTS = RAW_LANDS.map(str =>
-      str.split(" ").map(pair => {
-        const parts = pair.split(",");
-        return { lat: parseFloat(parts.shift()), lng: parseFloat(parts.shift()) };
-      })
-    );
-
-    const CORK_DOTS = [];
-    for (let i = 0; i < 2000; i++) {
-      const u = Math.random();
-      const v = Math.random();
-      const theta = 2 * Math.PI * u;
-      const phi = Math.acos(2 * v - 1);
-      CORK_DOTS.push({
-        lat: 90 - (phi * 180 / Math.PI),
-        lng: (theta * 180 / Math.PI) - 180,
-        size: Math.random() * 1.5 + 0.6,
-        type: i % 3
-      });
-    }
-
-    function project(lat, lng) {
-      const phi = (90 - lat) * Math.PI / 180;
-      const theta = lng * Math.PI / 180 + rotY;
-
-      let x = R * Math.sin(phi) * Math.sin(theta);
-      let y = R * Math.cos(phi);
-      let z = R * Math.sin(phi) * Math.cos(theta);
-
-      const y2 = y * Math.cos(rotX) - z * Math.sin(rotX);
-      const z2 = y * Math.sin(rotX) + z * Math.cos(rotX);
-
-      return { x: W / 2 + x, y: H / 2 - y2, z: z2 };
-    }
-
     function draw() {
       ctx.clearRect(0, 0, W, H);
-      if (!dragging) rotY += 0.002;
-
       const cx = W / 2, cy = H / 2;
 
+      if (!dragging) {
+        const rot = projection.rotate();
+        projection.rotate([rot[0] + 0.15, rot[1]]);
+      }
+
+      // 1. Ombra esterna della sfera
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
       ctx.shadowBlur = 55;
@@ -182,19 +142,64 @@
       ctx.fill();
       ctx.restore();
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.clip();
-
+      // 2. Oceano color sughero caldo illuminato
       const grad = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.35, R * 0.05, cx, cy, R * 1.05);
       grad.addColorStop(0, '#efd6b6');
       grad.addColorStop(0.45, '#d4a674');
       grad.addColorStop(0.82, '#9e6f43');
       grad.addColorStop(1, '#52341b');
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.fillStyle = grad;
-      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      ctx.fill();
 
-      for (const d of CORK_DOTS) {
-        const p = project(d.lat, d.lng);
-        if (p.z > 0) {
+      // 3. Meridiani e paralleli
+      ctx.beginPath();
+      path(graticule);
+      ctx.strokeStyle = 'rgba(70, 40, 18, 0.22)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+
+      // 4. Continenti reali e confini dei paesi
+      if (worldLand) {
+        ctx.beginPath();
+        path(worldLand);
+        ctx.fillStyle = 'rgba(72, 42, 19, 0.90)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(45, 24, 9, 0.95)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+      if (worldBorders) {
+        ctx.beginPath();
+        path(worldBorders);
+        ctx.strokeStyle = 'rgba(235, 195, 145, 0.32)';
+        ctx.lineWidth = 0.55;
+        ctx.stroke();
+      }
+
+      // 5. Ombreggiatura 3D sferica
+      const shade = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.35, cx, cy, R);
+      shade.addColorStop(0, 'rgba(255, 250, 240, 0.08)');
+      shade.addColorStop(0.65, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(0.9, 'rgba(25, 12, 4, 0.45)');
+      shade.addColorStop(1, 'rgba(15, 7, 2, 0.75)');
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = shade;
+      ctx.fill();
+
+      // 6. Bordo luce esterno
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(235, 200, 160, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+  </script>
+</body>
+</html>
