@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ALL YOU CAN EAT - Mappamondo 3D</title>
   <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com"></script>
   <script src="data.js"></script>
   <style>
     html, body {
@@ -14,7 +15,7 @@
       background-size: cover, 250px 250px;
       font-family: "Inter", system-ui, sans-serif;
     }
-    #globeViz { width: 100%; height: 100%; }
+    #globeViz { width: 100vw; height: 100vh; }
 
     /* STILE POLAROID CON PUNTINA ROSSA */
     .polaroid-pin {
@@ -34,7 +35,6 @@
       transform: translate(-50%, -105%) scale(1.45);
       z-index: 1000 !important;
     }
-    /* Puntina rossa in cima alla Polaroid */
     .polaroid-pin::before {
       content: "";
       position: absolute;
@@ -125,71 +125,66 @@
   </nav>
 
   <script>
-    // Inizializza il mappamondo 3D stile sughero / vintage
-    const world = Globe()(document.getElementById('globeViz'))
-      .globeImageUrl('https://unpkg.com')
-      .bumpImageUrl('https://unpkg.com')
-      .backgroundColor('rgba(0,0,0,0)')
-      .showAtmosphere(true)
-      .atmosphereColor('#d4a373')
-      .atmosphereAltitude(0.12);
+    window.addEventListener('DOMContentLoaded', () => {
+      const world = Globe()(document.getElementById('globeViz'))
+        .globeImageUrl('https://unpkg.com')
+        .bumpImageUrl('https://unpkg.com')
+        .backgroundColor('rgba(0,0,0,0)')
+        .showAtmosphere(true)
+        .atmosphereColor('#d4a373')
+        .atmosphereAltitude(0.12);
 
-    // Rotazione automatica morbida
-    world.controls().autoRotate = true;
-    world.controls().autoRotateSpeed = 0.6;
+      world.controls().autoRotate = true;
+      world.controls().autoRotateSpeed = 0.6;
 
-    // Dizionario coordinate di base per nazione/origine (espandibile)
-    const COORDS = {
-      "italia": [41.9, 12.5], "italy": [41.9, 12.5], "sicilia": [37.5, 14.0], "palermo": [38.11, 13.36],
-      "napoli": [40.85, 14.26], "roma": [41.90, 12.49], "milano": [45.46, 9.19],
-      "giappone": [36.2, 138.2], "japan": [36.2, 138.2], "cina": [35.8, 104.1], "china": [35.8, 104.1],
-      "messico": [23.6, -102.5], "mexico": [23.6, -102.5], "india": [20.5, 78.9],
-      "francia": [46.2, 2.2], "france": [46.2, 2.2], "spagna": [40.4, -3.7], "spain": [40.4, -3.7],
-      "usa": [37.0, -95.7], "america": [37.0, -95.7], "grecia": [39.0, 21.8], "greece": [39.0, 21.8],
-      "turchia": [38.9, 35.2], "turkey": [38.9, 35.2], "brasile": [-14.2, -51.9], "brazil": [-14.2, -51.9],
-      "argentina": [-38.4, -63.6], "regno unito": [55.3, -3.4], "uk": [55.3, -3.4],
-      "germania": [51.1, 10.4], "germany": [51.1, 10.4], "corea": [35.9, 127.7], "korea": [35.9, 127.7],
-      "thailandia": [15.8, 100.9], "thailand": [15.8, 100.9], "marocco": [31.7, -7.0], "morocco": [31.7, -7.0]
-    };
-
-    // Legge gli elementi dal tuo data.js (supporta sia DATA che items)
-    const rawItems = (typeof DATA !== 'undefined' && DATA.items) ? DATA.items : (typeof items !== 'undefined' ? items : []);
-
-    const pinsData = rawItems.map((item, idx) => {
-      // Cerca il paese in qualsiasi campo testuale dell'oggetto
-      const searchStr = JSON.stringify(item).toLowerCase();
-      let lat = 41.9 + (Math.sin(idx) * 2.5); // Default Italia con leggero scostamento per non sovrapporre
-      let lng = 12.5 + (Math.cos(idx) * 2.5);
-
-      for (const [key, [kLat, kLng]] of Object.entries(COORDS)) {
-        if (searchStr.includes(key)) {
-          // Aggiunge un piccolo offset casuale deterministico così le Polaroid dello stesso paese non si coprono
-          lat = kLat + ((idx % 5) - 2) * 0.9;
-          lng = kLng + (((idx * 3) % 5) - 2) * 0.9;
-          break;
-        }
-      }
-
-      return {
-        lat: item.lat || lat,
-        lng: item.lng || lng,
-        name: item.subject || item.name || item.title || "Piatto",
-        img: item.thumb || item.img || item.image || `thumbs/${idx}.jpg`
+      const COORDS = {
+        "italia": [41.9, 12.5], "italy": [41.9, 12.5], "sicilia": [37.5, 14.0], "palermo": [38.11, 13.36],
+        "napoli": [40.85, 14.26], "roma": [41.90, 12.49], "milano": [45.46, 9.19],
+        "giappone": [36.2, 138.2], "japan": [36.2, 138.2], "cina": [35.8, 104.1], "china": [35.8, 104.1],
+        "messico": [23.6, -102.5], "mexico": [23.6, -102.5], "india": [20.5, 78.9],
+        "francia": [46.2, 2.2], "france": [46.2, 2.2], "spagna": [40.4, -3.7], "spain": [40.4, -3.7],
+        "usa": [37.0, -95.7], "america": [37.0, -95.7], "grecia": [39.0, 21.8], "greece": [39.0, 21.8],
+        "turchia": [38.9, 35.2], "turkey": [38.9, 35.2], "brasile": [-14.2, -51.9], "brazil": [-14.2, -51.9],
+        "argentina": [-38.4, -63.6], "regno unito": [55.3, -3.4], "uk": [55.3, -3.4],
+        "germania": [51.1, 10.4], "germany": [51.1, 10.4], "corea": [35.9, 127.7], "korea": [35.9, 127.7],
+        "thailandia": [15.8, 100.9], "thailand": [15.8, 100.9], "marocco": [31.7, -7.0], "morocco": [31.7, -7.0]
       };
-    });
 
-    // Posiziona le Polaroid con puntina rossa sul mappamondo
-    world
-      .htmlElementsData(pinsData)
-      .htmlElement(d => {
-        const el = document.createElement('div');
-        el.className = 'polaroid-pin';
-        el.innerHTML = `
-          <img src="${d.img}" onerror="this.style.display='none'" alt="${d.name}" />
-          <span>${d.name}</span>
-        `;
-        return el;
+      const rawItems = (typeof DATA !== 'undefined' && DATA.items) ? DATA.items : (typeof items !== 'undefined' ? items : []);
+
+      const pinsData = rawItems.map((item, idx) => {
+        const searchStr = JSON.stringify(item).toLowerCase();
+        let lat = 41.9 + (Math.sin(idx) * 2.5);
+        let lng = 12.5 + (Math.cos(idx) * 2.5);
+
+        for (const [key, [kLat, kLng]] of Object.entries(COORDS)) {
+          if (searchStr.includes(key)) {
+            lat = kLat + ((idx % 5) - 2) * 0.9;
+            lng = kLng + (((idx * 3) % 5) - 2) * 0.9;
+            break;
+          }
+        }
+
+        return {
+          lat: item.lat || lat,
+          lng: item.lng || lng,
+          name: item.subject || item.name || item.title || "Piatto",
+          img: item.thumb || item.img || item.image || `thumbs/${idx}.jpg`
+        };
       });
+
+      world
+        .htmlElementsData(pinsData)
+        .htmlElement(d => {
+          const el = document.createElement('div');
+          el.className = 'polaroid-pin';
+          el.innerHTML = `
+            <img src="${d.img}" onerror="this.style.display='none'" alt="${d.name}" />
+            <span>${d.name}</span>
+          `;
+          return el;
+        });
+    });
   </script>
 </body>
 </html>
