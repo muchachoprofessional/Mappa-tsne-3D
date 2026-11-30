@@ -277,6 +277,7 @@ function render() {
   ctx.clearRect(0, 0, W, H);
 
   if (S.box) drawBox();
+    drawNeonModels();
 
   proj = cur.map(p => project(...p));
   order = [...Array(N).keys()].filter(isVisible).sort((a, b) => proj[a].z - proj[b].z);
@@ -381,7 +382,133 @@ function frame() {
   render();
   requestAnimationFrame(frame);
 }
+/* =====================================================================
+   MODELLI 3D NEON CON COLORI NATURALI BRILLANTI (HAMBURGER E PIZZA)
+   ===================================================================== */
+let splitMode = null;
+let neonHitboxes = { burger: null, pizza: null };
 
+function toggleSplit(tipo) {
+  if (splitMode === tipo) {
+    splitMode = null;
+    tgt = items.map(d => d.pos[S.layout].slice());
+  } else {
+    splitMode = tipo;
+    tgt = items.map(d => {
+      const orig = d.pos[S.layout];
+      if (d.category === "cibo straniero") {
+        return [-1.15 + orig[0] * 0.35, orig[1] * 0.75, orig[2] * 0.75];
+      } else {
+        return [1.15 + orig[0] * 0.35, orig[1] * 0.75, orig[2] * 0.75];
+      }
+    });
+  }
+  animating = true;
+}
+
+function drawNeonModels() {
+  const t = performance.now() / 1000;
+  const bob = Math.sin(t * 2.5) * 0.05;
+
+  // --- 1. HAMBURGER 3D NEON COLORI NATURALI (Sinistra: x = -1.45) ---
+  const pb = project(-1.45, bob, 0);
+  const rb = Math.max(24, 44 * pb.k * Math.sqrt(S.zoom));
+  neonHitboxes.burger = { x: pb.sx, y: pb.sy, r: rb * 1.35 };
+
+  ctx.save();
+  ctx.translate(pb.sx, pb.sy);
+  const activeB = splitMode === "straniero";
+  const boostB = activeB ? 1.5 : 1;
+
+  ctx.strokeStyle = "rgba(255, 170, 51, 0.55)";
+  ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 16 * boostB; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(0, rb * 0.68, rb * 1.15, rb * 0.32, Math.sin(t) * 0.12, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = "#ffaa33"; ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 18 * boostB; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.ellipse(0, rb * 0.34, rb * 0.78, rb * 0.22, 0, 0, Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-rb * 0.78, rb * 0.34); ctx.lineTo(rb * 0.78, rb * 0.34); ctx.stroke();
+
+  ctx.strokeStyle = "#d95b26"; ctx.shadowColor = "#ff5500"; ctx.shadowBlur = 20 * boostB; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.ellipse(0, rb * 0.17, rb * 0.86, rb * 0.20, 0, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = "#ffe600"; ctx.shadowColor = "#ffe600"; ctx.shadowBlur = 18 * boostB; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-rb * 0.78, rb * 0.04); ctx.lineTo(-rb * 0.32, rb * 0.19); ctx.lineTo(0, rb * 0.03);
+  ctx.lineTo(rb * 0.36, rb * 0.19); ctx.lineTo(rb * 0.78, rb * 0.04);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#39ff14"; ctx.shadowColor = "#39ff14"; ctx.shadowBlur = 18 * boostB; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let a = -0.82; a <= 0.82; a += 0.08) {
+    const lx = rb * a;
+    const ly = -rb * 0.04 + Math.sin(a * 14 + t * 3) * (rb * 0.045);
+    if (a === -0.82) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = "#ffb84d"; ctx.shadowColor = "#ff9900"; ctx.shadowBlur = 20 * boostB; ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.ellipse(0, -rb * 0.14, rb * 0.80, rb * 0.54, 0, Math.PI, 0); ctx.closePath(); ctx.stroke();
+
+  ctx.fillStyle = "#fff7cc"; ctx.shadowColor = "#ffe600"; ctx.shadowBlur = 10;
+  [[-0.32, -0.36], [0, -0.46], [0.32, -0.35], [-0.16, -0.26], [0.18, -0.25]].forEach(([sx, sy]) => {
+    ctx.beginPath(); ctx.ellipse(rb * sx, rb * sy, rb * 0.045, rb * 0.025, 0.3, 0, Math.PI * 2); ctx.fill();
+  });
+
+  ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 12;
+  ctx.fillStyle = "#fff"; ctx.font = "700 11px " + css("--font"); ctx.textAlign = "center";
+  ctx.fillText("STRANIERO", 0, rb * 1.15);
+  ctx.restore();
+
+  // --- 2. PIZZA 3D NEON COLORI NATURALI (Destra: x = +1.45) ---
+  const pp = project(1.45, -bob, 0);
+  const rp = Math.max(24, 44 * pp.k * Math.sqrt(S.zoom));
+  neonHitboxes.pizza = { x: pp.sx, y: pp.sy, r: rp * 1.35 };
+
+  ctx.save();
+  ctx.translate(pp.sx, pp.sy);
+  const activeP = splitMode === "italiano";
+  const boostP = activeP ? 1.5 : 1;
+
+  ctx.strokeStyle = "rgba(255, 174, 66, 0.55)";
+  ctx.shadowColor = "#ffae42"; ctx.shadowBlur = 16 * boostP; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(0, rp * 0.68, rp * 1.15, rp * 0.32, -Math.sin(t) * 0.12, 0, Math.PI * 2); ctx.stroke();
+
+  const tilt = Math.sin(t * 1.8) * 0.16;
+  ctx.rotate(tilt);
+
+  ctx.strokeStyle = "#ff2a2a"; ctx.shadowColor = "#ff1a1a"; ctx.shadowBlur = 20 * boostP; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(0, -rp * 0.72);
+  ctx.lineTo(rp * 0.68, rp * 0.30);
+  ctx.quadraticCurveTo(0, rp * 0.48, -rp * 0.68, rp * 0.30);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.strokeStyle = "#ffae42"; ctx.shadowColor = "#ff9500"; ctx.shadowBlur = 22 * boostP; ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(-rp * 0.76, rp * 0.33);
+  ctx.quadraticCurveTo(0, rp * 0.56, rp * 0.76, rp * 0.33);
+  ctx.lineTo(rp * 0.76, rp * 0.48);
+  ctx.quadraticCurveTo(0, rp * 0.71, -rp * 0.76, rp * 0.48);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.strokeStyle = "#fff9d6"; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 16 * boostP; ctx.lineWidth = 2.2;
+  [[-0.16, -0.14, 0.12], [0.22, 0.06, 0.13], [-0.08, 0.19, 0.11]].forEach(([ox, oy, or]) => {
+    ctx.beginPath(); ctx.arc(rp * ox, rp * oy, rp * or, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  ctx.strokeStyle = "#39ff14"; ctx.shadowColor = "#39ff14"; ctx.shadowBlur = 16 * boostP; ctx.lineWidth = 2;
+  [[0.06, -0.28], [-0.22, 0.05], [0.14, 0.23]].forEach(([bx, by]) => {
+    ctx.beginPath(); ctx.ellipse(rp * bx, rp * by, rp * 0.09, rp * 0.045, 0.6, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  ctx.rotate(-tilt);
+  ctx.shadowColor = "#ffae42"; ctx.shadowBlur = 12;
+  ctx.fillStyle = "#fff"; ctx.font = "700 11px " + css("--font"); ctx.textAlign = "center";
+  ctx.fillText("ITALIANO", 0, rp * 1.15);
+  ctx.restore();
+}
 function setLayout(name) {
   S.layout = name; tgt = items.map(d => d.pos[name].slice()); animating = true;
   document.querySelectorAll("#layoutSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === name));
@@ -396,6 +523,8 @@ const pointers = new Map();
 let pinch0 = 0;
 
 function pick(mx, my) {
+    if (neonHitboxes.burger && Math.hypot(mx - neonHitboxes.burger.x, my - neonHitboxes.burger.y) <= neonHitboxes.burger.r) return "burger";
+if (neonHitboxes.pizza && Math.hypot(mx - neonHitboxes.pizza.x, my - neonHitboxes.pizza.y) <= neonHitboxes.pizza.r) return "pizza";
   for (let j = order.length - 1; j >= 0; j--) {          // dal più vicino al più lontano
     const i = order[j], p = proj[i];
     if (!matches(i)) continue;
@@ -439,6 +568,8 @@ function endPointer(e) {
   if (wasClick && e.type === "pointerup") {
     const h = pick(e.clientX, e.clientY);
     if (h >= 0) { S.sel = h; showDetail(h); } else if (e.target === cvs) { closeDetail(); }
+      if (h === "burger") { toggleSplit("straniero"); return; }
+if (h === "pizza") { toggleSplit("italiano"); return; }
   }
 }
 cvs.addEventListener("pointerup", endPointer); cvs.addEventListener("pointercancel", endPointer);
