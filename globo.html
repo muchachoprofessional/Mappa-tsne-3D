@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALL YOU CAN EAT - Mappamondo 3D</title>
+  <script src="https://unpkg.com"></script>
+  <script src="data.js"></script>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at center, rgba(60, 42, 30, 0.72) 0%, rgba(36, 23, 16, 0.82) 60%, rgba(20, 12, 8, 0.92) 100%), url('mattonella.jpg.webp');
+      background-repeat: no-repeat, repeat;
+      background-size: cover, 250px 250px;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+    #globeViz { width: 100%; height: 100%; }
+
+    /* STILE POLAROID CON PUNTINA ROSSA */
+    .polaroid-pin {
+      position: relative;
+      background: #fdfbf7;
+      padding: 6px 6px 18px 6px;
+      border-radius: 2px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
+      width: 68px;
+      text-align: center;
+      transform: translate(-50%, -100%);
+      cursor: pointer;
+      transition: transform 0.2s ease, z-index 0.2s;
+      pointer-events: auto;
+    }
+    .polaroid-pin:hover {
+      transform: translate(-50%, -105%) scale(1.45);
+      z-index: 1000 !important;
+    }
+    /* Puntina rossa in cima alla Polaroid */
+    .polaroid-pin::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff6b6b, #c92a2a 70%, #861818);
+      box-shadow: 0 3px 5px rgba(0,0,0,0.6);
+      border: 1px solid #7a1414;
+    }
+    .polaroid-pin img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto;
+      background: #ddd;
+    }
+    .polaroid-pin span {
+      display: block;
+      margin-top: 4px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #2b2118;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* MENU A FORMA DI TOVAGLIOLO */
+    .napkin-nav {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-0.8deg);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: #faf6ee;
+      background-image: 
+        linear-gradient(90deg, rgba(180, 160, 135, 0.08) 1px, transparent 1px),
+        linear-gradient(rgba(180, 160, 135, 0.08) 1px, transparent 1px);
+      background-size: 8px 8px;
+      padding: 10px 18px;
+      border-radius: 4px;
+      border: 1px solid #dfd5c5;
+      outline: 1.5px dashed #c4b59e;
+      outline-offset: -5px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(210, 195, 170, 0.4);
+    }
+    .napkin-nav::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 48%, rgba(160,140,110,0.08) 50%, transparent 52%);
+      pointer-events: none;
+    }
+    .napkin-nav a {
+      position: relative;
+      text-decoration: none;
+      color: #5c4938;
+      padding: 7px 16px;
+      border-radius: 3px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      transition: all 0.2s ease;
+    }
+    .napkin-nav a:hover { background: rgba(180, 155, 125, 0.18); }
+    .napkin-nav a.active {
+      background: #b83b36;
+      color: #fffdf9;
+      box-shadow: 0 2px 6px rgba(184, 59, 54, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="globeViz"></div>
+
+  <nav class="napkin-nav">
+    <a href="index.html">🍽️ Mappa t-SNE</a>
+    <a href="globo.html" class="active">🌍 Mappamondo 3D</a>
+  </nav>
+
+  <script>
+    // Inizializza il mappamondo 3D stile sughero / vintage
+    const world = Globe()(document.getElementById('globeViz'))
+      .globeImageUrl('https://unpkg.com')
+      .bumpImageUrl('https://unpkg.com')
+      .backgroundColor('rgba(0,0,0,0)')
+      .showAtmosphere(true)
+      .atmosphereColor('#d4a373')
+      .atmosphereAltitude(0.12);
+
+    // Rotazione automatica morbida
+    world.controls().autoRotate = true;
+    world.controls().autoRotateSpeed = 0.6;
+
+    // Dizionario coordinate di base per nazione/origine (espandibile)
+    const COORDS = {
+      "italia": [41.9, 12.5], "italy": [41.9, 12.5], "sicilia": [37.5, 14.0], "palermo": [38.11, 13.36],
+      "napoli": [40.85, 14.26], "roma": [41.90, 12.49], "milano": [45.46, 9.19],
+      "giappone": [36.2, 138.2], "japan": [36.2, 138.2], "cina": [35.8, 104.1], "china": [35.8, 104.1],
+      "messico": [23.6, -102.5], "mexico": [23.6, -102.5], "india": [20.5, 78.9],
+      "francia": [46.2, 2.2], "france": [46.2, 2.2], "spagna": [40.4, -3.7], "spain": [40.4, -3.7],
+      "usa": [37.0, -95.7], "america": [37.0, -95.7], "grecia": [39.0, 21.8], "greece": [39.0, 21.8],
+      "turchia": [38.9, 35.2], "turkey": [38.9, 35.2], "brasile": [-14.2, -51.9], "brazil": [-14.2, -51.9],
+      "argentina": [-38.4, -63.6], "regno unito": [55.3, -3.4], "uk": [55.3, -3.4],
+      "germania": [51.1, 10.4], "germany": [51.1, 10.4], "corea": [35.9, 127.7], "korea": [35.9, 127.7],
+      "thailandia": [15.8, 100.9], "thailand": [15.8, 100.9], "marocco": [31.7, -7.0], "morocco": [31.7, -7.0]
+    };
+
+    // Legge gli elementi dal tuo data.js (supporta sia DATA che items)
+    const rawItems = (typeof DATA !== 'undefined' && DATA.items) ? DATA.items : (typeof items !== 'undefined' ? items : []);
+
+    const pinsData = rawItems.map((item, idx) => {
+      // Cerca il paese in qualsiasi campo testuale dell'oggetto
+      const searchStr = JSON.stringify(item).toLowerCase();
+      let lat = 41.9 + (Math.sin(idx) * 2.5); // Default Italia con leggero scostamento per non sovrapporre
+      let lng = 12.5 + (Math.cos(idx) * 2.5);
+
+      for (const [key, [kLat, kLng]] of Object.entries(COORDS)) {
+        if (searchStr.includes(key)) {
+          // Aggiunge un piccolo offset casuale deterministico così le Polaroid dello stesso paese non si coprono
+          lat = kLat + ((idx % 5) - 2) * 0.9;
+          lng = kLng + (((idx * 3) % 5) - 2) * 0.9;
+          break;
+        }
+      }
+
+      return {
+        lat: item.lat || lat,
+        lng: item.lng || lng,
+        name: item.subject || item.name || item.title || "Piatto",
+        img: item.thumb || item.img || item.image || `thumbs/${idx}.jpg`
+      };
+    });
+
+    // Posiziona le Polaroid con puntina rossa sul mappamondo
+    world
+      .htmlElementsData(pinsData)
+      .htmlElement(d => {
+        const el = document.createElement('div');
+        el.className = 'polaroid-pin';
+        el.innerHTML = `
+          <img src="${d.img}" onerror="this.style.display='none'" alt="${d.name}" />
+          <span>${d.name}</span>
+        `;
+        return el;
+      });
+  </script>
+</body>
+</html>
