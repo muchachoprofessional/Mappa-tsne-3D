@@ -221,19 +221,6 @@
         }
         ctx.stroke();
       }
-      // 5. Continenti in rilievo senza sparizioni
-ctx.lineJoin = 'round';
-ctx.lineCap = 'round';
-
-for (const poly of CONTINENTS) {
-  const pts = poly.map(pt => project(pt.lat, pt.lng));
-  
-  if (!pts.some(p => p.z > 0)) continue;
-
-  function buildContinentPath(offsetX = 0, offsetY = 0) {
-    ctx.beginPath();
-    pts.forEach((p, i) => {
-      let px = p.x + offsetX;
             // 5. Continenti e Paesi dettagliati in rilievo
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
