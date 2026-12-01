@@ -11,8 +11,8 @@
     top: 50%;
     left: 54%;
     transform: translate(-50%, -50%);
-    width: min(440px, 90vw);
-    max-height: 78vh;
+    width: min(820px, 92vw);
+    max-height: 70vh;
     z-index: 50;
     display: none;
     flex-direction: column;
@@ -70,12 +70,17 @@
     cursor: pointer;
   }
   #foodMenuSheet .menu-list {
-    overflow-y: auto;
-    padding-right: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  overflow-y: auto;
+  padding-right: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+@media (max-width: 680px) {
+  #foodMenuSheet .menu-list {
+    grid-template-columns: 1fr;
   }
+}
   #foodMenuSheet .menu-item {
     display: flex;
     align-items: center;
@@ -591,7 +596,6 @@ function toggleSplit(tipo) {
   } else {
     if (!splitMode) wasAutoBeforeSplit = S.auto;
     splitMode = tipo;
-    openFoodMenu(tipo);
     S.pitch = 0;
     S.panX = 0;
     S.panY = 0;
@@ -769,6 +773,16 @@ if (neonHitboxes.pizza && Math.hypot(mx - neonHitboxes.pizza.x, my - neonHitboxe
 }
 
 cvs.addEventListener("contextmenu", e => e.preventDefault());
+    cvs.addEventListener("dblclick", e => {
+  const h = pick(e.clientX, e.clientY);
+  if (h === "burger") {
+    if (splitMode !== "straniero") toggleSplit("straniero");
+    openFoodMenu("straniero");
+  } else if (h === "pizza") {
+    if (splitMode !== "italiano") toggleSplit("italiano");
+    openFoodMenu("italiano");
+  }
+});
 cvs.addEventListener("pointerdown", e => {
   cvs.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   drag = true; moved = 0; last = { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2 };
