@@ -108,7 +108,7 @@
     let zoom = 1;
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      zoom = Math.max(0.8, Math.min(3.2, zoom - e.deltaY * 0.001));
+      zoom = Math.max(0.8, Math.min(6.5, zoom - e.deltaY * 0.001));
     }, { passive: false });
         // Mappa geografica automatica (città, regioni e nazioni) + bandierine
     const GEO_RULES = [
@@ -189,33 +189,52 @@
       "Cuba":          "CU",
       "Marocco":       "MA"
     };
-
     const POLAROIDS = [];
-    const countryCount = {};
-    const RAW_DISHES = window.TSNE_DATA || [];
+const COUNTRY_PINS = [];
+const countryGroups = {};
+const regionCount = {};
+const RAW_DISHES = window.TSNE_DATA || [];
 
-    RAW_DISHES.forEach((item) => {
-      const origin = detectOrigin(item);
-      const idx = countryCount[origin.country] || 0;
-      countryCount[origin.country] = idx + 1;
+RAW_DISHES.forEach((item) => {
+    const origin = detectOrigin(item);
+    const regKey = `${origin.country}_${origin.lat}_${origin.lng}`;
+    const idx = regionCount[regKey] || 0;
+    regionCount[regKey] = idx + 1;
 
-      const angle = idx * 2.39996;
-      const spread = idx === 0 ? 0 : 1.1 + Math.sqrt(idx) * 1.1;
-      const adjLat = origin.lat + Math.cos(angle) * spread;
-      const adjLng = origin.lng + Math.sin(angle) * (spread * 1.3);
+    // Spread molto stretto per non far uscire le foto dalla regione
+    const angle = idx * 2.39996;
+    const spread = idx === 0 ? 0 : Math.min(0.45, 0.1 + Math.sqrt(idx) * 0.08);
+    const adjLat = origin.lat + Math.cos(angle) * spread;
+    const adjLng = origin.lng + Math.sin(angle) * (spread * 1.3);
 
-      const imageObj = new Image();
-      imageObj.src = item.thumb || item.img;
+    const imageObj = new Image();
+    imageObj.src = item.thumb || item.img;
 
-      POLAROIDS.push({
+    POLAROIDS.push({
         name: item.subject,
         country: origin.country,
         lat: adjLat,
         lng: adjLng,
         tilt: (Math.random() - 0.5) * 0.22,
         imageObj
-      });
     });
+
+    if (!countryGroups[origin.country]) {
+        countryGroups[origin.country] = { lats: [], lngs: [], count: 0 };
+    }
+    countryGroups[origin.country].lats.push(origin.lat);
+    countryGroups[origin.country].lngs.push(origin.lng);
+    countryGroups[origin.country].count++;
+});
+
+// Crea un solo pin centrale per ogni nazione
+for (const [country, data] of Object.entries(countryGroups)) {
+    const avgLat = data.lats.reduce((a, b) => a + b, 0) / data.lats.length;
+    const avgLng = data.lngs.reduce((a, b) => a + b, 0) / data.lngs.length;
+    COUNTRY_PINS.push({ country, lat: avgLat, lng: avgLng, count: data.count });
+}
+
+let activeCountry = null; // Nessun paese selezionato all'inizio
         function drawFlagPin(ctx, x, y, country, scale = 1) {
       ctx.save();
       const s = Math.max(0.75, Math.min(1.35, scale));
@@ -307,6 +326,78 @@
       ctx.strokeRect(fx, fy, fw, fh);
       ctx.restore();
     }
+    function drawBigCountryPin(ctx, x, y, country) {
+    ctx.save();
+    const r = 16; // Raggio della testa del pin gigante
+    const pinH = 38; // Altezza dell'ago
+
+    // Ombra sul sughero
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 8, y - pinH + 6);
+    ctx.stroke();
+
+    // Foro nel sughero
+    ctx.fillStyle = 'rgba(20, 10, 5, 0.8)';
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ago metallico
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - pinH);
+    ctx.stroke();
+
+    // Testa tonda ritagliata a cerchio con la bandiera dentro
+    const cy = y - pinH;
+    ctx.beginPath();
+    ctx.arc(x, cy, r, 0, Math.PI * 2);
+    ctx.save();
+    ctx.clip();
+
+    const pattern = FLAGS[country];
+    const fx = x - r, fy = cy - r, fw = r * 2, fh = r * 2;
+    if (Array.isArray(pattern)) {
+        const stripeW = fw / pattern.length;
+        pattern.forEach((col, i) => {
+            ctx.fillStyle = col;
+            ctx.fillRect(fx + i * stripeW, fy, stripeW + 0.5, fh);
+        });
+    } else if (pattern === "JP") {
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = "#bc002d"; ctx.beginPath(); ctx.arc(x, cy, r * 0.45, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === "UK") {
+        ctx.fillStyle = "#012169"; ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 3, fy, 6, fh); ctx.fillRect(fx, cy - 3, fw, 6);
+        ctx.fillStyle = "#c8102e"; ctx.fillRect(x - 1.8, fy, 3.6, fh); ctx.fillRect(fx, cy - 1.8, fw, 3.6);
+    } else if (pattern === "US") {
+        ctx.fillStyle = "#b22234"; ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = "#ffffff";
+        for (let st = 1; st < 6; st += 2) ctx.fillRect(fx, fy + st * (fh / 6), fw, fh / 6);
+        ctx.fillStyle = "#3c3b6e"; ctx.fillRect(fx, fy, fw * 0.5, fh * 0.55);
+    } else if (pattern === "CN" || pattern === "TW") {
+        ctx.fillStyle = pattern === "CN" ? "#de2910" : "#fe0000"; ctx.fillRect(fx, fy, fw, fh);
+        if (pattern === "TW") { ctx.fillStyle = "#000095"; ctx.fillRect(fx, fy, fw * 0.5, fh * 0.5); }
+        else { ctx.fillStyle = "#ffde00"; ctx.beginPath(); ctx.arc(fx + 8, fy + 8, 3, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+        ctx.fillStyle = "#b83b36"; ctx.fillRect(fx, fy, fw, fh);
+    }
+    ctx.restore();
+
+    // Bordo lucido 3D sulla testa del pin
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+}
         // 1. Caricamento confini reali ad alta definizione
     let WORLD_RINGS = [];
               const mapUrl = atob('aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2hvbHR6eS9EMy1ncmFwaC1nYWxsZXJ5L21hc3Rlci9EQVRBL3dvcmxkLmdlb2pzb24=');
@@ -490,22 +581,46 @@
       ctx.strokeStyle = 'rgba(235, 200, 160, 0.28)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-            // 8. Polaroid compatte pinnate al bordo superiore con bandierina
-      const visiblePins = [];
-      for (const item of POLAROIDS) {
-        const p = project(item.lat, item.lng);
-        if (p.z > R * 0.15) {
-          visiblePins.push({ item, anchorX: p.x, anchorY: p.y, x: p.x, y: p.y, z: p.z });
+          // 8. Livello 1: Pin giganti per nazione | Livello 2: Polaroid nella regione
+    const isCountryZoomed = activeCountry !== null && zoom >= 1.45;
+    if (zoom < 1.35) activeCountry = null; // Reset se si torna indietro con la rotellina
+
+    window.HIT_TARGETS = []; // Salva le aree cliccabili per il mouse
+
+    if (!isCountryZoomed) {
+        // MOSTRA SOLO I PIN GIGANTI NAZIONALI
+        for (const cp of COUNTRY_PINS) {
+            const p = project(cp.lat, cp.lng);
+            if (p.z > R * 0.15) {
+                drawBigCountryPin(ctx, p.x, p.y, cp.country);
+                window.HIT_TARGETS.push({
+                    type: 'country',
+                    country: cp.country,
+                    lat: cp.lat,
+                    lng: cp.lng,
+                    x: p.x,
+                    y: p.y - 38,
+                    r: 22
+                });
+            }
         }
-      }
+    } else {
+        // MOSTRA SOLO LE FOTO DEL PAESE CLICCATO (piccole da lontano, grandi se zoomi)
+        const visiblePins = [];
+        for (const item of POLAROIDS) {
+            if (item.country !== activeCountry) continue;
+            const p = project(item.lat, item.lng);
+            if (p.z > R * 0.15) {
+                visiblePins.push({ item, anchorX: p.x, anchorY: p.y, x: p.x, y: p.y, z: p.z });
+            }
+        }
 
-      // Dimensioni ridotte per lasciare respirare i continenti
-      const scale = Math.min(1.45, Math.max(0.55, zoom * 0.65));
-      const cardW = 28 * scale;
-      const cardH = 35 * scale;
-      const minDistX = cardW + 4;
-      const minDistY = cardH + 6;
-
+        // Scala dinamica: piccole a zoom medio, si ingrandiscono zoomando molto
+        const scale = Math.min(1.5, Math.max(0.28, (zoom - 1.2) * 0.55));
+        const cardW = 26 * scale;
+        const cardH = 33 * scale;
+        const minDistX = cardW + 2;
+        const minDistY = cardH + 3;
       // Risolve eventuali sovrapposizioni tra Polaroid vicine
       for (let iter = 0; iter < 10; iter++) {
         for (let i = 0; i < visiblePins.length; i++) {
@@ -592,14 +707,31 @@
         ctx.textAlign = 'center';
         ctx.fillText(item.name, 0, cardH - 2.6 * scale, cardW - 4);
         ctx.restore();
-
-        // Bandierina piantata esattamente nel margine superiore centrale della Polaroid
+                // Bandierina plantata esattamente nel margine superiore centrale della Polaroid
         drawFlagPin(ctx, x, y + 1.5 * scale, item.country, scale);
-      }
-      requestAnimationFrame(draw);
     }
+}
+    requestAnimationFrame(draw);
+}
+
+canvas.addEventListener('click', (e) => {
+    if (!window.HIT_TARGETS) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    for (const target of window.HIT_TARGETS) {
+        if (target.type === 'country' && Math.hypot(mx - target.x, my - target.y) <= target.r) {
+            activeCountry = target.country;
+            rotY = -(target.lng * Math.PI / 180);
+            rotX = Math.max(-1.15, Math.min(1.15, target.lat * Math.PI / 180));
+            zoom = 1.85;
+            break;
+        }
+    }
+});
 
     draw();
-  </script>
+</script>
 </body>
 </html>
