@@ -15,6 +15,9 @@
   </style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link href="https://googleapis.com/css2?family=Fredoka:wght@600;700&family=Rubik+Bubbles&display=swap" rel="stylesheet">
 <title>ALL YOU CAN EAT — mappa t-SNE 3D</title>
 <style>
 /* =====================================================================
@@ -347,15 +350,31 @@ function render() {
       ctx.restore();
       p.rect = [x0, y0, sz, sz];
     } else p.rect = null;
+ if ((S.labels || i === S.hover || i === S.sel) && match) {
+   ctx.save();
+   ctx.globalAlpha = Math.max(alpha, 0.95);
+   let ty = p.sy + 10;
+   if (p.rect) { const [, ry, , rh] = p.rect; ty = ry + rh + 6; }
 
-    if ((S.labels || i === S.hover || i === S.sel) && match) {
-      ctx.globalAlpha = Math.max(alpha, .85); ctx.fillStyle = css("--text");
-      let ty = p.sy + 8;
-      if (p.rect) { const [, ry, , rh] = p.rect; ty = ry + rh + 4; }
-      const tw = ctx.measureText(d.subject).width;
-      ctx.fillStyle = css("--bg"); ctx.globalAlpha = .7; ctx.fillRect(p.sx - tw / 2 - 4, ty - 1, tw + 8, 17);
-      ctx.globalAlpha = 1; ctx.fillStyle = css("--text"); ctx.fillText(d.subject, p.sx - tw / 2, ty + 1);
-    }
+   const fSize = Math.round(Math.max(13, 15 * p.k));
+   ctx.font = `400 ${fSize}px "Rubik Bubbles", "Fredoka", cursive, sans-serif`;
+   const tw = ctx.measureText(d.subject).width;
+
+   const wiggle = i === S.sel ? wobbleAngle * 0.7 : Math.sin(performance.now() / 320 + i) * 0.045;
+   ctx.translate(p.sx, ty + fSize / 2);
+   ctx.rotate(wiggle);
+
+   ctx.fillStyle = "rgba(20, 12, 8, 0.82)";
+   roundRect(-tw / 2 - 8, -fSize / 2 - 3, tw + 16, fSize + 7, 10);
+   ctx.fill();
+
+   ctx.lineWidth = 3;
+   ctx.strokeStyle = "#1a0f0a";
+   ctx.strokeText(d.subject, -tw / 2, -fSize / 2);
+   ctx.fillStyle = i === S.sel ? "#ffd166" : "#fff7e6";
+   ctx.fillText(d.subject, -tw / 2, -fSize / 2);
+   ctx.restore();
+ }
     if (i === S.sel || i === S.hover) {
       ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = i === S.sel ? css("--accent") : css("--text");
       if (p.rect) {
@@ -386,97 +405,87 @@ function frame() {
    MODELLI 3D NEON CON COLORI NATURALI BRILLANTI (HAMBURGER E PIZZA)
    ===================================================================== */
 let splitMode = null;
+let wasAutoBeforeSplit = true;
 let neonHitboxes = { burger: null, pizza: null };
 
 function toggleSplit(tipo) {
   if (splitMode === tipo) {
     splitMode = null;
+    S.auto = wasAutoBeforeSplit;
+    $("auto").checked = S.auto;
     tgt = items.map(d => d.pos[S.layout].slice());
   } else {
+    if (!splitMode) wasAutoBeforeSplit = S.auto;
     splitMode = tipo;
+    S.auto = false;
+    $("auto").checked = false;
+    S.yaw = 0;
+    S.pitch = 0;
+    S.panX = 0;
+    S.panY = 0;
+
+    const cols = 5;
+    const stepX = 0.24;
+    const stepY = 0.25;
+    let idxItaliano = 0;
+    let idxStraniero = 0;
+
+    const totItaliano = items.filter(d => d.category === "cibo italiano").length;
+    const totStraniero = items.filter(d => d.category === "cibo straniero").length;
+    const rowsI = Math.ceil(totItaliano / cols);
+    const rowsS = Math.ceil(totStraniero / cols);
+
     tgt = items.map(d => {
-      const orig = d.pos[S.layout];
-      if (d.category === "cibo straniero") {
-        return [-1.15 + orig[0] * 0.35, orig[1] * 0.75, orig[2] * 0.75];
+      if (d.category === "cibo italiano") {
+        const c = idxItaliano % cols;
+        const r = Math.floor(idxItaliano / cols);
+        idxItaliano++;
+        const x = -0.78 + (c - (cols - 1) / 2) * stepX;
+        const y = ((rowsI - 1) / 2 - r) * stepY;
+        return [x, y, 0];
       } else {
-        return [1.15 + orig[0] * 0.35, orig[1] * 0.75, orig[2] * 0.75];
+        const c = idxStraniero % cols;
+        const r = Math.floor(idxStraniero / cols);
+        idxStraniero++;
+        const x = 0.78 + (c - (cols - 1) / 2) * stepX;
+        const y = ((rowsS - 1) / 2 - r) * stepY;
+        return [x, y, 0];
       }
     });
   }
   animating = true;
 }
 
+function neonFlicker(t, offset) {
+  const pulse = 0.85 + 0.15 * Math.sin(t * 4.5 + offset);
+  const glitch = Math.sin(t * 29 + offset * 3) * Math.sin(t * 43) > 0.86 ? 0.32 : 1;
+  return pulse * glitch;
+}
+
 function drawNeonModels() {
   const t = performance.now() / 1000;
   const bob = Math.sin(t * 2.5) * 0.05;
 
-  // --- 1. HAMBURGER 3D NEON COLORI NATURALI (Sinistra: x = -1.45) ---
-  const pb = project(-1.45, bob, 0);
-  const rb = Math.max(24, 44 * pb.k * Math.sqrt(S.zoom));
-  neonHitboxes.burger = { x: pb.sx, y: pb.sy, r: rb * 1.35 };
-
-  ctx.save();
-  ctx.translate(pb.sx, pb.sy);
-  const activeB = splitMode === "straniero";
-  const boostB = activeB ? 1.5 : 1;
-
-  ctx.strokeStyle = "rgba(255, 170, 51, 0.55)";
-  ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 16 * boostB; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.ellipse(0, rb * 0.68, rb * 1.15, rb * 0.32, Math.sin(t) * 0.12, 0, Math.PI * 2); ctx.stroke();
-
-  ctx.strokeStyle = "#ffaa33"; ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 18 * boostB; ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.ellipse(0, rb * 0.34, rb * 0.78, rb * 0.22, 0, 0, Math.PI); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-rb * 0.78, rb * 0.34); ctx.lineTo(rb * 0.78, rb * 0.34); ctx.stroke();
-
-  ctx.strokeStyle = "#d95b26"; ctx.shadowColor = "#ff5500"; ctx.shadowBlur = 20 * boostB; ctx.lineWidth = 3.2;
-  ctx.beginPath(); ctx.ellipse(0, rb * 0.17, rb * 0.86, rb * 0.20, 0, 0, Math.PI * 2); ctx.stroke();
-
-  ctx.strokeStyle = "#ffe600"; ctx.shadowColor = "#ffe600"; ctx.shadowBlur = 18 * boostB; ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(-rb * 0.78, rb * 0.04); ctx.lineTo(-rb * 0.32, rb * 0.19); ctx.lineTo(0, rb * 0.03);
-  ctx.lineTo(rb * 0.36, rb * 0.19); ctx.lineTo(rb * 0.78, rb * 0.04);
-  ctx.stroke();
-
-  ctx.strokeStyle = "#39ff14"; ctx.shadowColor = "#39ff14"; ctx.shadowBlur = 18 * boostB; ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  for (let a = -0.82; a <= 0.82; a += 0.08) {
-    const lx = rb * a;
-    const ly = -rb * 0.04 + Math.sin(a * 14 + t * 3) * (rb * 0.045);
-    if (a === -0.82) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
-  }
-  ctx.stroke();
-
-  ctx.strokeStyle = "#ffb84d"; ctx.shadowColor = "#ff9900"; ctx.shadowBlur = 20 * boostB; ctx.lineWidth = 2.8;
-  ctx.beginPath(); ctx.ellipse(0, -rb * 0.14, rb * 0.80, rb * 0.54, 0, Math.PI, 0); ctx.closePath(); ctx.stroke();
-
-  ctx.fillStyle = "#fff7cc"; ctx.shadowColor = "#ffe600"; ctx.shadowBlur = 10;
-  [[-0.32, -0.36], [0, -0.46], [0.32, -0.35], [-0.16, -0.26], [0.18, -0.25]].forEach(([sx, sy]) => {
-    ctx.beginPath(); ctx.ellipse(rb * sx, rb * sy, rb * 0.045, rb * 0.025, 0.3, 0, Math.PI * 2); ctx.fill();
-  });
-
-  ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 12;
-  ctx.fillStyle = "#fff"; ctx.font = "700 11px " + css("--font"); ctx.textAlign = "center";
-  ctx.fillText("STRANIERO", 0, rb * 1.15);
-  ctx.restore();
-
-  // --- 2. PIZZA 3D NEON COLORI NATURALI (Destra: x = +1.45) ---
-  const pp = project(1.45, -bob, 0);
-  const rp = Math.max(24, 44 * pp.k * Math.sqrt(S.zoom));
-  neonHitboxes.pizza = { x: pp.sx, y: pp.sy, r: rp * 1.35 };
+  // --- 1. PIZZA 3D NEON GRANDE E LAMPEGGIANTE (Sinistra: x = -1.55) ---
+  const pp = project(-1.55, -bob, 0);
+  const rp = Math.max(42, 74 * pp.k * Math.sqrt(S.zoom));
+  neonHitboxes.pizza = { x: pp.sx, y: pp.sy, r: rp * 1.3 };
 
   ctx.save();
   ctx.translate(pp.sx, pp.sy);
+  const flickP = neonFlicker(t, 2.1);
   const activeP = splitMode === "italiano";
-  const boostP = activeP ? 1.5 : 1;
+  const boostP = (activeP ? 1.55 : 1.1) * flickP;
+  ctx.globalAlpha = Math.max(0.45, flickP);
 
-  ctx.strokeStyle = "rgba(255, 174, 66, 0.55)";
-  ctx.shadowColor = "#ffae42"; ctx.shadowBlur = 16 * boostP; ctx.lineWidth = 1.8;
+  ctx.strokeStyle = "rgba(255, 174, 66, 0.65)";
+  ctx.shadowColor = "#ffae42"; ctx.shadowBlur = 22 * boostP; ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.ellipse(0, rp * 0.68, rp * 1.15, rp * 0.32, -Math.sin(t) * 0.12, 0, Math.PI * 2); ctx.stroke();
 
   const tilt = Math.sin(t * 1.8) * 0.16;
   ctx.rotate(tilt);
 
-  ctx.strokeStyle = "#ff2a2a"; ctx.shadowColor = "#ff1a1a"; ctx.shadowBlur = 20 * boostP; ctx.lineWidth = 2.6;
+  ctx.strokeStyle = "#ff2a2a"; ctx.shadowColor = "#ff1a1a"; ctx.shadowBlur = 26 * boostP; ctx.lineWidth = 3.4;
   ctx.beginPath();
   ctx.moveTo(0, -rp * 0.72);
   ctx.lineTo(rp * 0.68, rp * 0.30);
@@ -484,7 +493,7 @@ function drawNeonModels() {
   ctx.closePath();
   ctx.stroke();
 
-  ctx.strokeStyle = "#ffae42"; ctx.shadowColor = "#ff9500"; ctx.shadowBlur = 22 * boostP; ctx.lineWidth = 3.2;
+  ctx.strokeStyle = "#ffae42"; ctx.shadowColor = "#ff9500"; ctx.shadowBlur = 28 * boostP; ctx.lineWidth = 4.2;
   ctx.beginPath();
   ctx.moveTo(-rp * 0.76, rp * 0.33);
   ctx.quadraticCurveTo(0, rp * 0.56, rp * 0.76, rp * 0.33);
@@ -493,26 +502,79 @@ function drawNeonModels() {
   ctx.closePath();
   ctx.stroke();
 
-  ctx.strokeStyle = "#fff9d6"; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 16 * boostP; ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "#fff9d6"; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 20 * boostP; ctx.lineWidth = 2.8;
   [[-0.16, -0.14, 0.12], [0.22, 0.06, 0.13], [-0.08, 0.19, 0.11]].forEach(([ox, oy, or]) => {
     ctx.beginPath(); ctx.arc(rp * ox, rp * oy, rp * or, 0, Math.PI * 2); ctx.stroke();
   });
 
-  ctx.strokeStyle = "#39ff14"; ctx.shadowColor = "#39ff14"; ctx.shadowBlur = 16 * boostP; ctx.lineWidth = 2;
+  ctx.strokeStyle = "#39ff14"; ctx.shadowColor = "#39ff14"; ctx.shadowBlur = 20 * boostP; ctx.lineWidth = 2.6;
   [[0.06, -0.28], [-0.22, 0.05], [0.14, 0.23]].forEach(([bx, by]) => {
     ctx.beginPath(); ctx.ellipse(rp * bx, rp * by, rp * 0.09, rp * 0.045, 0.6, 0, Math.PI * 2); ctx.stroke();
   });
 
   ctx.rotate(-tilt);
-  ctx.shadowColor = "#ffae42"; ctx.shadowBlur = 12;
-  ctx.fillStyle = "#fff"; ctx.font = "700 11px " + css("--font"); ctx.textAlign = "center";
+  ctx.shadowColor = "#ffae42"; ctx.shadowBlur = 16 * boostP;
+  ctx.fillStyle = "#fff"; ctx.font = `700 ${Math.round(Math.max(12, rp * 0.21))}px "Fredoka", sans-serif`; ctx.textAlign = "center";
   ctx.fillText("ITALIANO", 0, rp * 1.15);
+  ctx.restore();
+
+  // --- 2. HAMBURGER 3D NEON GRANDE E LAMPEGGIANTE (Destra: x = +1.55) ---
+  const pb = project(1.55, bob, 0);
+  const rb = Math.max(42, 74 * pb.k * Math.sqrt(S.zoom));
+  neonHitboxes.burger = { x: pb.sx, y: pb.sy, r: rb * 1.3 };
+
+  ctx.save();
+  ctx.translate(pb.sx, pb.sy);
+  const flickB = neonFlicker(t, 0.4);
+  const activeB = splitMode === "straniero";
+  const boostB = (activeB ? 1.55 : 1.1) * flickB;
+  ctx.globalAlpha = Math.max(0.45, flickB);
+
+  ctx.strokeStyle = "rgba(255, 170, 51, 0.65)";
+  ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 22 * boostB; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(0, rb * 0.68, rb * 1.15, rb * 0.32, Math.sin(t) * 0.12, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = "#ffaa33"; ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 24 * boostB; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.ellipse(0, rb * 0.34, rb * 0.78, rb * 0.22, 0, 0, Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-rb * 0.78, rb * 0.34); ctx.lineTo(rb * 0.78, rb * 0.34); ctx.stroke();
+
+  ctx.strokeStyle = "#ff6a2b"; ctx.shadowColor = "#ff5500"; ctx.shadowBlur = 26 * boostB; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.ellipse(0, rb * 0.17, rb * 0.86, rb * 0.20, 0, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = "#ffe600"; ctx.shadowColor = "#ffe600"; ctx.shadowBlur = 24 * boostB; ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(-rb * 0.78, rb * 0.04); ctx.lineTo(-rb * 0.32, rb * 0.19); ctx.lineTo(0, rb * 0.03);
+  ctx.lineTo(rb * 0.36, rb * 0.19); ctx.lineTo(rb * 0.78, rb * 0.04);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#39ff14"; ctx.shadowColor = "#39ff14"; ctx.shadowBlur = 24 * boostB; ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 20; i++) {
+    const a = -0.82 + (1.64 * i / 20);
+    const lx = rb * a;
+    const ly = -rb * 0.04 + Math.sin(a * 14 + t * 3) * (rb * 0.045);
+    if (i === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = "#ffb84d"; ctx.shadowColor = "#ff9900"; ctx.shadowBlur = 26 * boostB; ctx.lineWidth = 3.6;
+  ctx.beginPath(); ctx.ellipse(0, -rb * 0.14, rb * 0.80, rb * 0.54, 0, Math.PI, 0); ctx.closePath(); ctx.stroke();
+
+  ctx.fillStyle = "#fff7cc"; ctx.shadowColor = "#ffe600"; ctx.shadowBlur = 14 * boostB;
+  [[-0.32, -0.36], [0, -0.46], [0.32, -0.35], [-0.16, -0.26], [0.18, -0.25]].forEach(([sx, sy]) => {
+    ctx.beginPath(); ctx.ellipse(rb * sx, rb * sy, rb * 0.048, rb * 0.028, 0.3, 0, Math.PI * 2); ctx.fill();
+  });
+
+  ctx.shadowColor = "#ffaa33"; ctx.shadowBlur = 16 * boostB;
+  ctx.fillStyle = "#fff"; ctx.font = `700 ${Math.round(Math.max(12, rb * 0.21))}px "Fredoka", sans-serif`; ctx.textAlign = "center";
+  ctx.fillText("STRANIERO", 0, rb * 1.15);
   ctx.restore();
 }
 function setLayout(name) {
+  splitMode = null;
   S.layout = name; tgt = items.map(d => d.pos[name].slice()); animating = true;
   document.querySelectorAll("#layoutSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === name));
-  if (S.sel >= 0) showDetail(S.sel);        // aggiorna i "più simili"
+  if (S.sel >= 0) showDetail(S.sel);
 }
 
 /* =====================================================================
@@ -545,14 +607,30 @@ cvs.addEventListener("pointermove", e => {
   const tip = $("tip");
   if (!drag) {
     const h = pick(e.clientX, e.clientY);
-    if (h !== S.hover) { S.hover = h; cvs.classList.toggle("hovering", h >= 0); }
-    if (h >= 0) { tip.style.display = "block"; tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px";
-      tip.textContent = items[h].subject + " · " + items[h].category; } else tip.style.display = "none";
+    const isNeon = h === "burger" || h === "pizza";
+    const itemIdx = typeof h === "number" ? h : -1;
+
+    if (itemIdx !== S.hover) S.hover = itemIdx;
+    cvs.classList.toggle("hovering", isNeon || itemIdx >= 0);
+
+    if (isNeon) {
+      tip.style.display = "block";
+      tip.style.left = e.clientX + "px";
+      tip.style.top = e.clientY + "px";
+      tip.textContent = splitMode ? "Clicca per tornare alla nuvola 3D" : "Clicca per ordinare in file da 5";
+    } else if (itemIdx >= 0) {
+      tip.style.display = "block";
+      tip.style.left = e.clientX + "px";
+      tip.style.top = e.clientY + "px";
+      tip.textContent = items[itemIdx].subject + " · " + items[itemIdx].category;
+    } else {
+      tip.style.display = "none";
+    }
     return;
   }
   tip.style.display = "none";
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) {                                   // pinch = zoom
+  if (pointers.size === 2) {
     const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
     if (pinch0) S.zoom = Math.max(.25, Math.min(6, S.zoom * d / pinch0)); pinch0 = d; moved = 99; return;
   }
@@ -561,15 +639,17 @@ cvs.addEventListener("pointermove", e => {
   if (last.pan) { S.panX += dx; S.panY += dy; }
   else { S.yaw += dx * .0065; S.pitch = Math.max(-1.45, Math.min(1.45, S.pitch + dy * .0065)); }
 });
+
 function endPointer(e) {
   const wasClick = moved < 5 && pointers.size <= 1;
   pointers.delete(e.pointerId); pinch0 = 0;
   if (pointers.size === 0) { drag = false; cvs.classList.remove("dragging"); }
   if (wasClick && e.type === "pointerup") {
     const h = pick(e.clientX, e.clientY);
-    if (h >= 0) { S.sel = h; showDetail(h); } else if (e.target === cvs) { closeDetail(); }
-      if (h === "burger") { toggleSplit("straniero"); return; }
-if (h === "pizza") { toggleSplit("italiano"); return; }
+    if (h === "burger") { toggleSplit("straniero"); return; }
+    if (h === "pizza") { toggleSplit("italiano"); return; }
+    if (typeof h === "number" && h >= 0) { S.sel = h; showDetail(h); }
+    else if (e.target === cvs) { closeDetail(); }
   }
 }
 cvs.addEventListener("pointerup", endPointer); cvs.addEventListener("pointercancel", endPointer);
