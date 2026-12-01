@@ -389,7 +389,14 @@ function render() {
    ANIMAZIONE
    ===================================================================== */
 function frame() {
-  if (S.auto && !drag) S.yaw += CONFIG.autoRotateSpeed;
+    if (!drag) {
+    if (splitMode) {
+      S.yaw = Math.sin(performance.now() / 1600) * 0.28;
+    } else if (S.auto) {
+      S.yaw += CONFIG.autoRotateSpeed;
+    }
+  }
+
   if (animating) {
     let moving = false;
     for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) {
@@ -415,11 +422,8 @@ function toggleSplit(tipo) {
     $("auto").checked = S.auto;
     tgt = items.map(d => d.pos[S.layout].slice());
   } else {
-    if (!splitMode) wasAutoBeforeSplit = S.auto;
+        if (!splitMode) wasAutoBeforeSplit = S.auto;
     splitMode = tipo;
-    S.auto = false;
-    $("auto").checked = false;
-    S.yaw = 0;
     S.pitch = 0;
     S.panX = 0;
     S.panY = 0;
