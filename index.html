@@ -2,6 +2,123 @@
 <html lang="it">
 <head>
     <style>
+  @keyframes menuSway {
+    0%, 100% { transform: translate(-50%, -50%) rotate(-1.5deg); }
+    50%      { transform: translate(-50%, -50%) rotate(1.5deg); }
+  }
+  #foodMenuSheet {
+    position: fixed;
+    top: 50%;
+    left: 54%;
+    transform: translate(-50%, -50%);
+    width: min(440px, 90vw);
+    max-height: 78vh;
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    background-color: #fbf7ef;
+    background-image:
+      linear-gradient(90deg, rgba(180, 160, 135, 0.08) 1px, transparent 1px),
+      linear-gradient(rgba(180, 160, 135, 0.08) 1px, transparent 1px);
+    background-size: 10px 10px;
+    color: #241710;
+    border-radius: 12px;
+    border: 2px solid #d6c7b2;
+    outline: 2px dashed #b8a387;
+    outline-offset: -7px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 0 24px rgba(210, 190, 160, 0.45);
+    padding: 22px 22px 18px;
+    animation: menuSway 4.8s ease-in-out infinite;
+  }
+  #foodMenuSheet.open {
+    display: flex;
+  }
+  #foodMenuSheet .menu-head {
+    text-align: center;
+    border-bottom: 2px double #b8a387;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  #foodMenuSheet .menu-kicker {
+    font-family: "Rubik Bubbles", cursive, sans-serif;
+    font-size: 28px;
+    letter-spacing: 0.06em;
+    color: #8c2d19;
+    line-height: 1.1;
+  }
+  #foodMenuSheet .menu-sub {
+    font-family: "Fredoka", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #5c4332;
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  #foodMenuSheet .menu-close {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #c4b59e;
+    background: #8c2d19;
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  #foodMenuSheet .menu-list {
+    overflow-y: auto;
+    padding-right: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #foodMenuSheet .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(184, 163, 135, 0.45);
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+  }
+  #foodMenuSheet .menu-item:hover {
+    background: #fff;
+    transform: scale(1.02);
+    border-color: #d9480f;
+  }
+  #foodMenuSheet .menu-item img {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #d6c7b2;
+    flex: none;
+  }
+  #foodMenuSheet .menu-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+  #foodMenuSheet .menu-item-title {
+    font-family: "Fredoka", sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: #241710;
+  }
+  #foodMenuSheet .menu-item-desc {
+    font-size: 12px;
+    color: #6b5344;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+    <style>
     body, html {
       background: 
         radial-gradient(circle at center, rgba(110, 79, 58, 0.55) 0%, rgba(59, 40, 28, 0.75) 60%, rgba(31, 20, 14, 0.90) 100%),
@@ -169,6 +286,8 @@ kbd { font: inherit; font-size: 10.5px; padding: 1px 5px; border: 1px solid var(
 <aside id="detail" class="panel"></aside>
 <div id="tip"></div>
 <div id="loading">Carico le immagini…</div>
+    <aside id="foodMenuSheet" aria-label="Menù piatti"></aside>
+
 
 <script src="data.js"></script>
 <script>
@@ -415,15 +534,64 @@ let splitMode = null;
 let wasAutoBeforeSplit = true;
 let neonHitboxes = { burger: null, pizza: null };
 
+function closeFoodMenu() {
+  const sheet = $("foodMenuSheet");
+  if (sheet) sheet.classList.remove("open");
+}
+
+function openFoodMenu(tipo) {
+  const sheet = $("foodMenuSheet");
+  if (!sheet) return;
+  const catName = tipo === "italiano" ? "cibo italiano" : "cibo straniero";
+  const titolo = tipo === "italiano" ? "Cucina Italiana" : "Cucina dal Mondo";
+  const list = items
+    .map((d, idx) => ({ d, idx }))
+    .filter(x => x.d.category === catName);
+
+  sheet.innerHTML = `
+    <div class="menu-head">
+      <button class="menu-close" aria-label="Chiudi menù">✕</button>
+      <div class="menu-kicker">MENÙ</div>
+      <div class="menu-sub">${titolo} · ${list.length} piatti</div>
+    </div>
+    <div class="menu-list">
+      ${list.map(({ d, idx }) => `
+        <div class="menu-item" data-idx="${idx}">
+          <img src="${d.thumb}" alt="${d.subject}">
+          <div class="menu-item-info">
+            <div class="menu-item-title">${d.subject}</div>
+            <div class="menu-item-desc">${d.notes || "Specialità della casa"}</div>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  sheet.classList.add("open");
+  sheet.querySelector(".menu-close").onclick = () => {
+    closeFoodMenu();
+    if (splitMode) toggleSplit(splitMode);
+  };
+  sheet.querySelectorAll(".menu-item").forEach(el => {
+    el.onclick = () => {
+      const idx = +el.dataset.idx;
+      S.sel = idx;
+      items[idx].clickTime = performance.now();
+      showDetail(idx);
+    };
+  });
+}
+
 function toggleSplit(tipo) {
   if (splitMode === tipo) {
     splitMode = null;
+    closeFoodMenu();
     S.auto = wasAutoBeforeSplit;
     $("auto").checked = S.auto;
     tgt = items.map(d => d.pos[S.layout].slice());
   } else {
-        if (!splitMode) wasAutoBeforeSplit = S.auto;
+    if (!splitMode) wasAutoBeforeSplit = S.auto;
     splitMode = tipo;
+    openFoodMenu(tipo);
     S.pitch = 0;
     S.panX = 0;
     S.panY = 0;
