@@ -284,11 +284,23 @@ for (const poly of CONTINENTS) {
         ctx.strokeStyle = 'rgba(255, 225, 185, 0.35)';
         ctx.stroke();
       }
+            // 6. Ombreggiatura 3D sferica
+      const shade = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.35, cx, cy, R);
+      shade.addColorStop(0, 'rgba(255, 250, 240, 0.08)');
+      shade.addColorStop(0.65, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(0.9, 'rgba(25, 12, 4, 0.45)');
+      shade.addColorStop(1, 'rgba(15, 7, 2, 0.75)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      ctx.restore();
+
+      // 7. Riflesso bordo esterno
+      ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(235, 200, 160, 0.28)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-
       requestAnimationFrame(draw);
     }
 
