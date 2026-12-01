@@ -104,6 +104,115 @@
       lastX = e.clientX;
       lastY = e.clientY;
     });
+        // ZOOM CON ROTELLINA DEL MOUSE
+    let zoom = 1;
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoom = Math.max(0.8, Math.min(3.2, zoom - e.deltaY * 0.001));
+    }, { passive: false });
+
+    // DATABASE PIATTI (sostituisci o arricchisci con i dati del tuo CSV/data.js)
+    const DISHES_DATA = [
+      { name: "Baguette", country: "Francia", lat: 48.85, lng: 2.35, img: "thumbs/IMG_0001.jpg" },
+      { name: "Croissant", country: "Francia", lat: 45.76, lng: 4.83, img: "thumbs/IMG_0002.jpg" },
+      { name: "Pizza Margherita", country: "Italia", lat: 40.85, lng: 14.26, img: "thumbs/IMG_0003.jpg" },
+      { name: "Carbonara", country: "Italia", lat: 41.90, lng: 12.49, img: "thumbs/IMG_0004.jpg" },
+      { name: "Cannolo", country: "Italia", lat: 38.11, lng: 13.36, img: "thumbs/IMG_0005.jpg" },
+      { name: "Sushi", country: "Giappone", lat: 35.67, lng: 139.65, img: "thumbs/IMG_0006.jpg" },
+      { name: "Tacos", country: "Messico", lat: 19.43, lng: -99.13, img: "thumbs/IMG_0007.jpg" },
+      { name: "Paella", country: "Spagna", lat: 39.46, lng: -0.37, img: "thumbs/IMG_0008.jpg" }
+    ];
+
+    // Bandierine vettoriali nitide per ogni Paese
+    const FLAGS = {
+      "Italia":   ["#009246", "#ffffff", "#ce2b37"],
+      "Francia":  ["#002395", "#ffffff", "#ed2939"],
+      "Spagna":   ["#aa151b", "#f1bf00", "#aa151b"],
+      "Giappone": "JP",
+      "Messico":  ["#006847", "#ffffff", "#ce1126"],
+      "USA":      "US",
+      "Cina":     "CN",
+      "India":    ["#ff9933", "#ffffff", "#138808"]
+    };
+
+    // Precaricamento immagini + distribuzione anti-sovrapposizione a spirale
+    const POLAROIDS = [];
+    const countryCount = {};
+
+    DISHES_DATA.forEach((dish) => {
+      const idx = countryCount[dish.country] || 0;
+      countryCount[dish.country] = idx + 1;
+
+      // Spirale aurea per distribuire i piatti dello stesso Paese senza sovrapporli
+      const angle = idx * 2.39996;
+      const spread = idx === 0 ? 0 : 1.4 + Math.sqrt(idx) * 1.35;
+      const adjLat = dish.lat + Math.cos(angle) * spread;
+      const adjLng = dish.lng + Math.sin(angle) * (spread * 1.3);
+
+      const imageObj = new Image();
+      imageObj.src = dish.img;
+
+      POLAROIDS.push({
+        ...dish,
+        lat: adjLat,
+        lng: adjLng,
+        tilt: (Math.random() - 0.5) * 0.24,
+        imageObj
+      });
+    });
+
+    function drawFlagPin(ctx, x, y, country) {
+      ctx.save();
+      // Ombra dello spillo sul globo
+      ctx.beginPath();
+      ctx.ellipse(x + 3, y + 2, 4, 2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+
+      // Asta metallica della bandierina
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - 22);
+      ctx.stroke();
+
+      // Capocchia dorata in cima all'asta
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(x, y - 23, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tessuto della bandierina (20x13 px)
+      const fx = x + 1;
+      const fy = y - 22;
+      const fw = 20;
+      const fh = 13;
+      const pattern = FLAGS[country];
+
+      if (Array.isArray(pattern)) {
+        const stripeW = fw / pattern.length;
+        pattern.forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(fx + i * stripeW, fy, stripeW + 0.5, fh);
+        });
+      } else if (pattern === "JP") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = "#bc002d";
+        ctx.beginPath();
+        ctx.arc(fx + fw / 2, fy + fh / 2, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#b83b36";
+        ctx.fillRect(fx, fy, fw, fh);
+      }
+
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 0.6;
+      ctx.strokeRect(fx, fy, fw, fh);
+      ctx.restore();
+    }
         // 1. Caricamento confini reali ad alta definizione
     let WORLD_RINGS = [];
               const mapUrl = atob('aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2hvbHR6eS9EMy1ncmFwaC1nYWxsZXJ5L21hc3Rlci9EQVRBL3dvcmxkLmdlb2pzb24=');
@@ -288,6 +397,69 @@
       ctx.strokeStyle = 'rgba(235, 200, 160, 0.28)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
+            // 8. Polaroid con pin a bandierina
+      const visiblePins = [];
+      for (const item of POLAROIDS) {
+        const p = project(item.lat, item.lng);
+        if (p.z > R * 0.12) { // Visibile solo sul lato frontale del globo
+          visiblePins.push({ item, p });
+        }
+      }
+
+      // Ordina dalla più lontana alla più vicina per corretta sovrapposizione 3D
+      visiblePins.sort((a, b) => a.p.z - b.p.z);
+
+      for (const { item, p } of visiblePins) {
+        const scale = Math.min(1.3, Math.max(0.65, zoom * 0.85));
+        const cardW = 46 * scale;
+        const cardH = 56 * scale;
+        const imgPad = 3.5 * scale;
+        const bottomPad = 13 * scale;
+
+        ctx.save();
+        // Posiziona la Polaroid appesa appena sopra il punto in cui è piantata la bandierina
+        ctx.translate(p.x, p.y - 18);
+        ctx.rotate(item.tilt);
+
+        // Ombra Polaroid sul sughero
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 5;
+
+        // Cartoncino bianco Polaroid
+        ctx.fillStyle = '#faf7f2';
+        ctx.fillRect(-cardW / 2, -cardH, cardW, cardH);
+
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#d6cfc2';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(-cardW / 2, -cardH, cardW, cardH);
+
+        // Foto del piatto
+        if (item.imageObj.complete && item.imageObj.naturalWidth > 0) {
+          ctx.drawImage(
+            item.imageObj,
+            -cardW / 2 + imgPad,
+            -cardH + imgPad,
+            cardW - imgPad * 2,
+            cardH - imgPad - bottomPad
+          );
+        } else {
+          ctx.fillStyle = '#3b2818';
+          ctx.fillRect(-cardW / 2 + imgPad, -cardH + imgPad, cardW - imgPad * 2, cardH - imgPad - bottomPad);
+        }
+
+        // Nome piatto scritto a penna sotto la foto
+        ctx.fillStyle = '#2c221a';
+        ctx.font = `bold ${Math.round(6.5 * scale)}px "Inter", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(item.name, 0, -4 * scale, cardW - 6);
+        ctx.restore();
+
+        // Disegna la bandierina piantata esattamente sul bordo superiore della Polaroid
+        drawFlagPin(ctx, p.x, p.y - 18 - cardH + 4, item.country);
+      }
       requestAnimationFrame(draw);
     }
 
