@@ -76,7 +76,7 @@
     <a href="index.html">🍽️ Mappa t-SNE</a>
     <a href="globo.html" class="active">🌍 Mappamondo 3D</a>
   </nav>
-
+    <script src="data.js"></script>
   <script>
     const canvas = document.getElementById('globeCanvas');
     const ctx = canvas.getContext('2d');
@@ -110,57 +110,112 @@
       e.preventDefault();
       zoom = Math.max(0.8, Math.min(3.2, zoom - e.deltaY * 0.001));
     }, { passive: false });
-
-    // DATABASE PIATTI (sostituisci o arricchisci con i dati del tuo CSV/data.js)
-    const DISHES_DATA = [
-      { name: "Baguette", country: "Francia", lat: 48.85, lng: 2.35, img: "thumbs/IMG_0001.jpg" },
-      { name: "Croissant", country: "Francia", lat: 45.76, lng: 4.83, img: "thumbs/IMG_0002.jpg" },
-      { name: "Pizza Margherita", country: "Italia", lat: 40.85, lng: 14.26, img: "thumbs/IMG_0003.jpg" },
-      { name: "Carbonara", country: "Italia", lat: 41.90, lng: 12.49, img: "thumbs/IMG_0004.jpg" },
-      { name: "Cannolo", country: "Italia", lat: 38.11, lng: 13.36, img: "thumbs/IMG_0005.jpg" },
-      { name: "Sushi", country: "Giappone", lat: 35.67, lng: 139.65, img: "thumbs/IMG_0006.jpg" },
-      { name: "Tacos", country: "Messico", lat: 19.43, lng: -99.13, img: "thumbs/IMG_0007.jpg" },
-      { name: "Paella", country: "Spagna", lat: 39.46, lng: -0.37, img: "thumbs/IMG_0008.jpg" }
+        // Mappa geografica automatica (città, regioni e nazioni) + bandierine
+    const GEO_RULES = [
+      { keys: ["campania", "napoli", "graffe"], country: "Italia", lat: 40.85, lng: 14.26 },
+      { keys: ["sicilia", "siciliana", "palermo", "catania", "cannolo"], country: "Italia", lat: 37.60, lng: 14.01 },
+      { keys: ["roma", "lazio", "carbonara", "amatriciana"], country: "Italia", lat: 41.90, lng: 12.49 },
+      { keys: ["emilia", "bologna", "modena", "parma"], country: "Italia", lat: 44.49, lng: 11.34 },
+      { keys: ["toscana", "firenze"], country: "Italia", lat: 43.77, lng: 11.25 },
+      { keys: ["lombardia", "milano"], country: "Italia", lat: 45.46, lng: 9.19 },
+      { keys: ["veneto", "venezia"], country: "Italia", lat: 45.44, lng: 12.31 },
+      { keys: ["piemonte", "torino"], country: "Italia", lat: 45.07, lng: 7.68 },
+      { keys: ["puglia", "bari"], country: "Italia", lat: 41.11, lng: 16.87 },
+      { keys: ["sardegna", "cagliari"], country: "Italia", lat: 39.22, lng: 9.12 },
+      { keys: ["sichuan", "cinese", "cina", "pechino", "canton"], country: "Cina", lat: 30.65, lng: 104.06 },
+      { keys: ["taiwan"], country: "Taiwan", lat: 25.03, lng: 121.56 },
+      { keys: ["giappone", "giapponese", "tokyo", "osaka", "kyoto"], country: "Giappone", lat: 35.67, lng: 139.65 },
+      { keys: ["corea", "coreano", "seoul"], country: "Corea del Sud", lat: 37.56, lng: 126.97 },
+      { keys: ["india", "indiano", "pakistan", "subcontinente indiano"], country: "India", lat: 28.61, lng: 77.20 },
+      { keys: ["thailandia", "thai", "bangkok"], country: "Thailandia", lat: 13.75, lng: 100.50 },
+      { keys: ["vietnam", "vietnamita"], country: "Vietnam", lat: 21.02, lng: 105.83 },
+      { keys: ["gran bretagna", "inghilterra", "britannico", "londra", "tea with milk"], country: "Regno Unito", lat: 51.50, lng: -0.12 },
+      { keys: ["irlanda", "irlandese", "irish"], country: "Irlanda", lat: 53.34, lng: -6.26 },
+      { keys: ["francia", "francese", "parigi"], country: "Francia", lat: 48.85, lng: 2.35 },
+      { keys: ["spagna", "spagnolo", "madrid", "valencia"], country: "Spagna", lat: 40.41, lng: -3.70 },
+      { keys: ["grecia", "greco", "atene"], country: "Grecia", lat: 37.98, lng: 23.72 },
+      { keys: ["germania", "tedesco", "berlino"], country: "Germania", lat: 52.52, lng: 13.40 },
+      { keys: ["turchia", "turco", "istanbul"], country: "Turchia", lat: 41.00, lng: 28.97 },
+      { keys: ["libano", "medio oriente", "mediorientale"], country: "Libano", lat: 33.89, lng: 35.50 },
+      { keys: ["africa occidentale", "nigeria", "ghana", "jollof"], country: "Nigeria", lat: 9.08, lng: 7.39 },
+      { keys: ["marocco", "marocchino"], country: "Marocco", lat: 33.97, lng: -6.84 },
+      { keys: ["messico", "messicano"], country: "Messico", lat: 19.43, lng: -99.13 },
+      { keys: ["caraibi", "afro-caraibico", "cuba", "portorico"], country: "Cuba", lat: 23.11, lng: -82.36 },
+      { keys: ["brasile", "brasiliano"], country: "Brasile", lat: -15.79, lng: -47.88 },
+      { keys: ["argentina", "argentino"], country: "Argentina", lat: -34.60, lng: -58.38 },
+      { keys: ["perù", "peru", "peruviano"], country: "Perù", lat: -12.04, lng: -77.04 },
+      { keys: ["logan", "utah"], country: "USA", lat: 41.73, lng: -111.83 },
+      { keys: ["san francisco", "california"], country: "USA", lat: 37.77, lng: -122.41 },
+      { keys: ["buffalo", "new york"], country: "USA", lat: 42.88, lng: -78.87 },
+      { keys: ["stati uniti", "americani", "americano", "usa"], country: "USA", lat: 39.82, lng: -98.57 }
     ];
 
-    // Bandierine vettoriali nitide per ogni Paese
+    function detectOrigin(item) {
+      const text = `${item.subject} ${item.notes}`.toLowerCase();
+      for (const rule of GEO_RULES) {
+        if (rule.keys.some(k => text.includes(k))) {
+          return { country: rule.country, lat: rule.lat, lng: rule.lng };
+        }
+      }
+      if (item.category === "cibo italiano") {
+        return { country: "Italia", lat: 42.50, lng: 12.50 };
+      }
+      return { country: "Mondo", lat: 20.0, lng: 0.0 };
+    }
+
     const FLAGS = {
-      "Italia":   ["#009246", "#ffffff", "#ce2b37"],
-      "Francia":  ["#002395", "#ffffff", "#ed2939"],
-      "Spagna":   ["#aa151b", "#f1bf00", "#aa151b"],
-      "Giappone": "JP",
-      "Messico":  ["#006847", "#ffffff", "#ce1126"],
-      "USA":      "US",
-      "Cina":     "CN",
-      "India":    ["#ff9933", "#ffffff", "#138808"]
+      "Italia":        ["#009246", "#ffffff", "#ce2b37"],
+      "Francia":       ["#002395", "#ffffff", "#ed2939"],
+      "Spagna":        ["#aa151b", "#f1bf00", "#aa151b"],
+      "Irlanda":       ["#169b62", "#ffffff", "#ff883e"],
+      "Nigeria":       ["#008751", "#ffffff", "#008751"],
+      "India":         ["#ff9933", "#ffffff", "#138808"],
+      "Messico":       ["#006847", "#ffffff", "#ce1126"],
+      "Germania":      ["#000000", "#dd0000", "#ffce00"],
+      "Perù":          ["#d91023", "#ffffff", "#d91023"],
+      "Argentina":     ["#74acdf", "#ffffff", "#74acdf"],
+      "Libano":        ["#ed1c24", "#ffffff", "#ed1c24"],
+      "Giappone":      "JP",
+      "Regno Unito":   "UK",
+      "USA":           "US",
+      "Cina":          "CN",
+      "Taiwan":        "TW",
+      "Corea del Sud": "KR",
+      "Thailandia":    "TH",
+      "Vietnam":       "VN",
+      "Grecia":        "GR",
+      "Turchia":       "TR",
+      "Brasile":       "BR",
+      "Cuba":          "CU",
+      "Marocco":       "MA"
     };
 
-    // Precaricamento immagini + distribuzione anti-sovrapposizione a spirale
     const POLAROIDS = [];
     const countryCount = {};
+    const RAW_DISHES = window.TSNE_DATA || [];
 
-    DISHES_DATA.forEach((dish) => {
-      const idx = countryCount[dish.country] || 0;
-      countryCount[dish.country] = idx + 1;
+    RAW_DISHES.forEach((item) => {
+      const origin = detectOrigin(item);
+      const idx = countryCount[origin.country] || 0;
+      countryCount[origin.country] = idx + 1;
 
-      // Spirale aurea per distribuire i piatti dello stesso Paese senza sovrapporli
       const angle = idx * 2.39996;
-      const spread = idx === 0 ? 0 : 1.4 + Math.sqrt(idx) * 1.35;
-      const adjLat = dish.lat + Math.cos(angle) * spread;
-      const adjLng = dish.lng + Math.sin(angle) * (spread * 1.3);
+      const spread = idx === 0 ? 0 : 1.1 + Math.sqrt(idx) * 1.1;
+      const adjLat = origin.lat + Math.cos(angle) * spread;
+      const adjLng = origin.lng + Math.sin(angle) * (spread * 1.3);
 
       const imageObj = new Image();
-      imageObj.src = dish.img;
+      imageObj.src = item.thumb || item.img;
 
       POLAROIDS.push({
-        ...dish,
+        name: item.subject,
+        country: origin.country,
         lat: adjLat,
         lng: adjLng,
-        tilt: (Math.random() - 0.5) * 0.24,
+        tilt: (Math.random() - 0.5) * 0.22,
         imageObj
       });
     });
-
     function drawFlagPin(ctx, x, y, country) {
       ctx.save();
       // Ombra dello spillo sul globo
@@ -203,6 +258,34 @@
         ctx.beginPath();
         ctx.arc(fx + fw / 2, fy + fh / 2, 3.8, 0, Math.PI * 2);
         ctx.fill();
+              } else if (pattern === "UK") {
+        ctx.fillStyle = "#012169";
+        ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(fx + fw / 2 - 2.2, fy, 4.4, fh);
+        ctx.fillRect(fx, fy + fh / 2 - 2.2, fw, 4.4);
+        ctx.fillStyle = "#c8102e";
+        ctx.fillRect(fx + fw / 2 - 1.2, fy, 2.4, fh);
+        ctx.fillRect(fx, fy + fh / 2 - 1.2, fw, 2.4);
+      } else if (pattern === "US") {
+        ctx.fillStyle = "#b22234";
+        ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = "#ffffff";
+        for (let s = 1; s < 6; s += 2) ctx.fillRect(fx, fy + s * (fh / 6), fw, fh / 6);
+        ctx.fillStyle = "#3c3b6e";
+        ctx.fillRect(fx, fy, fw * 0.45, fh * 0.55);
+      } else if (pattern === "CN" || pattern === "TW") {
+        ctx.fillStyle = pattern === "CN" ? "#de2910" : "#fe0000";
+        ctx.fillRect(fx, fy, fw, fh);
+        if (pattern === "TW") {
+          ctx.fillStyle = "#000095";
+          ctx.fillRect(fx, fy, fw * 0.5, fh * 0.5);
+        } else {
+          ctx.fillStyle = "#ffde00";
+          ctx.beginPath();
+          ctx.arc(fx + 4.5, fy + 4, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else {
         ctx.fillStyle = "#b83b36";
         ctx.fillRect(fx, fy, fw, fh);
