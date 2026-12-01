@@ -266,9 +266,8 @@
     function draw() {
       ctx.clearRect(0, 0, W, H);
       if (!dragging) rotY += 0.002;
-
+            R = Math.min(W, H) * 0.36 * zoom;
       const cx = W / 2, cy = H / 2;
-
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
       ctx.shadowBlur = 55;
