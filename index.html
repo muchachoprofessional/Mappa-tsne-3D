@@ -134,6 +134,111 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+            /* EASTER EGG SUPER MARIO PIXEL ART */
+    .mario-easter-egg {
+      position: absolute;
+      bottom: 8px;
+      right: 18px;
+      width: 56px;
+      height: 115px;
+      z-index: 50;
+      pointer-events: none;
+      image-rendering: pixelated;
+    }
+
+    /* Blocco "?" in alto */
+    .mario-qblock {
+      position: absolute;
+      top: 0;
+      left: 16px;
+      width: 24px;
+      height: 24px;
+      background: #f8b800;
+      border: 2px solid #000;
+      box-shadow: inset 2px 2px 0 #ffe070, inset -2px -2px 0 #c87800;
+      color: #883800;
+      font-family: "Courier New", monospace;
+      font-weight: 900;
+      font-size: 16px;
+      line-height: 20px;
+      text-align: center;
+      text-shadow: 1px 1px 0 #ffe070;
+      transition: transform 0.1s ease;
+    }
+
+    .mario-qblock.hit {
+      animation: blockBounce 0.35s ease;
+      background: #b87838;
+      box-shadow: inset 2px 2px 0 #d89858, inset -2px -2px 0 #784818;
+      color: #583010;
+    }
+
+    /* Mario pixelato */
+    .mario-sprite {
+      position: absolute;
+      bottom: 16px; /* Nascosto dietro al tubo */
+      left: 16px;
+      width: 24px;
+      height: 32px;
+      z-index: 2;
+      opacity: 0;
+    }
+
+    .mario-sprite.jumping {
+      opacity: 1;
+      animation: marioJumpSequence 1.15s cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
+    }
+
+    /* Tubo verde pixelato */
+    .mario-pipe {
+      position: absolute;
+      bottom: 0;
+      left: 10px;
+      width: 36px;
+      height: 36px;
+      z-index: 3;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: filter 0.15s ease;
+    }
+
+    .mario-pipe:hover {
+      filter: brightness(1.1);
+    }
+
+    .mario-pipe-top {
+      width: 36px;
+      height: 14px;
+      background: linear-gradient(90deg, #00a800 0%, #80d010 25%, #00a800 55%, #005800 100%);
+      border: 2px solid #000;
+      box-sizing: border-box;
+    }
+
+    .mario-pipe-body {
+      width: 30px;
+      height: 22px;
+      margin: 0 auto;
+      background: linear-gradient(90deg, #00a800 0%, #80d010 25%, #00a800 55%, #005800 100%);
+      border-left: 2px solid #000;
+      border-right: 2px solid #000;
+      border-bottom: 2px solid #000;
+      box-sizing: border-box;
+    }
+
+    @keyframes marioJumpSequence {
+      0%   { bottom: 16px; }
+      20%  { bottom: 38px; }
+      48%  { bottom: 63px; } /* Colpisce il blocco "?" */
+      58%  { bottom: 60px; }
+      85%  { bottom: 36px; }
+      100% { bottom: 16px; }
+    }
+
+    @keyframes blockBounce {
+      0%   { transform: translateY(0); }
+      40%  { transform: translateY(-9px); }
+      100% { transform: translateY(0); }
+    }
 </style>
     <style>
     body, html {
@@ -927,6 +1032,95 @@ cats.forEach(c => {
 });
 
 requestAnimationFrame(frame);
+      // EASTER EGG SUPER MARIO NEL MENÙ ITALIANO
+  (function initMarioEasterEgg() {
+    const sheet = document.getElementById('foodMenuSheet');
+    if (!sheet) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'mario-easter-egg';
+    wrapper.title = 'Clicca sul tubo!';
+    wrapper.style.display = 'none';
+
+    wrapper.innerHTML = `
+      <div class="mario-qblock">?</div>
+      <svg class="mario-sprite" viewBox="0 0 12 16" shape-rendering="crispEdges">
+        <rect x="3" y="0" width="5" height="1" fill="#e52521"/>
+        <rect x="2" y="1" width="9" height="1" fill="#e52521"/>
+        <rect x="2" y="2" width="3" height="1" fill="#6b3e08"/>
+        <rect x="5" y="2" width="2" height="1" fill="#fbd000"/>
+        <rect x="7" y="2" width="1" height="1" fill="#000000"/>
+        <rect x="8" y="2" width="1" height="1" fill="#fbd000"/>
+        <rect x="1" y="3" width="1" height="2" fill="#6b3e08"/>
+        <rect x="2" y="3" width="1" height="1" fill="#fbd000"/>
+        <rect x="3" y="3" width="1" height="1" fill="#6b3e08"/>
+        <rect x="4" y="3" width="3" height="1" fill="#fbd000"/>
+        <rect x="7" y="3" width="1" height="1" fill="#000000"/>
+        <rect x="8" y="3" width="3" height="1" fill="#fbd000"/>
+        <rect x="2" y="4" width="1" height="1" fill="#6b3e08"/>
+        <rect x="3" y="4" width="4" height="1" fill="#fbd000"/>
+        <rect x="7" y="4" width="4" height="1" fill="#6b3e08"/>
+        <rect x="2" y="5" width="7" height="1" fill="#fbd000"/>
+        <rect x="10" y="3" width="2" height="2" fill="#fbd000"/>
+        <rect x="2" y="6" width="6" height="2" fill="#e52521"/>
+        <rect x="8" y="5" width="3" height="2" fill="#e52521"/>
+        <rect x="4" y="6" width="1" height="4" fill="#049cd8"/>
+        <rect x="7" y="6" width="1" height="4" fill="#049cd8"/>
+        <rect x="0" y="7" width="2" height="2" fill="#fbd000"/>
+        <rect x="2" y="8" width="2" height="2" fill="#e52521"/>
+        <rect x="3" y="8" width="6" height="4" fill="#049cd8"/>
+        <rect x="4" y="9" width="1" height="1" fill="#fbd000"/>
+        <rect x="7" y="9" width="1" height="1" fill="#fbd000"/>
+        <rect x="2" y="12" width="3" height="2" fill="#049cd8"/>
+        <rect x="7" y="12" width="3" height="2" fill="#049cd8"/>
+        <rect x="1" y="14" width="4" height="2" fill="#6b3e08"/>
+        <rect x="7" y="14" width="4" height="2" fill="#6b3e08"/>
+      </svg>
+      <div class="mario-pipe">
+        <div class="mario-pipe-top"></div>
+        <div class="mario-pipe-body"></div>
+      </div>
+    `;
+
+    sheet.appendChild(wrapper);
+
+    const pipe = wrapper.querySelector('.mario-pipe');
+    const mario = wrapper.querySelector('.mario-sprite');
+    const block = wrapper.querySelector('.mario-qblock');
+    let isAnimating = false;
+
+    pipe.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isAnimating) return;
+      isAnimating = true;
+
+      mario.classList.remove('jumping');
+      block.classList.remove('hit');
+      void mario.offsetWidth;
+
+      mario.classList.add('jumping');
+
+      setTimeout(() => {
+        block.classList.add('hit');
+        block.textContent = '!';
+      }, 520);
+
+      setTimeout(() => {
+        mario.classList.remove('jumping');
+        block.classList.remove('hit');
+        block.textContent = '?';
+        isAnimating = false;
+      }, 1200);
+    });
+
+    // Mostra il tubo SOLO quando è aperto il menù della Cucina Italiana
+    const observer = new MutationObserver(() => {
+      const sub = sheet.querySelector('.menu-sub');
+      const isItalian = sub && sub.textContent.toUpperCase().includes('ITALIANA');
+      wrapper.style.display = isItalian ? 'block' : 'none';
+    });
+    observer.observe(sheet, { childList: true, subtree: true, attributes: true });
+  })();
 </script>
     <!-- MENU A FORMA DI TOVAGLIOLO -->
 <style>
