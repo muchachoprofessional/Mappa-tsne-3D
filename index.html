@@ -397,6 +397,7 @@ kbd { font: inherit; font-size: 10.5px; padding: 1px 5px; border: 1px solid var(
       <button id="reset">Ricentra</button>
       <button id="theme">Chiaro / scuro</button>
       <button id="png">Salva PNG</button>
+            <button id="toggleAudioBtn" style="grid-column: 1 / -1;">🔊 Audio: ON</button>
     </div>
     <div class="hint">
       <b>Trascina</b> per ruotare · <b>rotella</b> o pinch per zoom · <b>Maiusc+trascina</b> (o tasto destro) per spostare.<br>
@@ -1033,6 +1034,14 @@ cats.forEach(c => {
 });
 
 requestAnimationFrame(frame);
+      let isAudioEnabled = true;
+  const toggleAudioBtn = document.getElementById('toggleAudioBtn');
+  if (toggleAudioBtn) {
+    toggleAudioBtn.addEventListener('click', () => {
+      isAudioEnabled = !isAudioEnabled;
+      toggleAudioBtn.textContent = isAudioEnabled ? '🔊 Audio: ON' : '🔇 Audio: OFF';
+    });
+  }
       // EASTER EGG SUPER MARIO NEL MENÙ ITALIANO
   function attachMarioEasterEgg(sheet) {
     if (!sheet || sheet.querySelector('.mario-easter-egg')) return;
@@ -1116,12 +1125,10 @@ requestAnimationFrame(frame);
       coinOsc.start(now + 0.52);
       coinOsc.stop(now + 0.95);
     }
-
-    pipe.addEventListener('click', (e) => {
       e.stopPropagation();
       if (isAnimating) return;
       isAnimating = true;
-      playMarioSounds();
+      if (isAudioEnabled) playMarioSounds();
 
       mario.classList.remove('jumping');
       block.classList.remove('hit');
