@@ -701,6 +701,7 @@ function openFoodMenu(tipo) {
       showDetail(idx);
     };
   });
+      if (tipo === "italiano") attachMarioEasterEgg(sheet);
 }
 
 function toggleSplit(tipo) {
@@ -1033,14 +1034,12 @@ cats.forEach(c => {
 
 requestAnimationFrame(frame);
       // EASTER EGG SUPER MARIO NEL MENÙ ITALIANO
-  (function initMarioEasterEgg() {
-    const sheet = document.getElementById('foodMenuSheet');
-    if (!sheet) return;
+  function attachMarioEasterEgg(sheet) {
+    if (!sheet || sheet.querySelector('.mario-easter-egg')) return;
 
     const wrapper = document.createElement('div');
     wrapper.className = 'mario-easter-egg';
     wrapper.title = 'Clicca sul tubo!';
-    wrapper.style.display = 'none';
 
     wrapper.innerHTML = `
       <div class="mario-qblock">?</div>
@@ -1089,10 +1088,40 @@ requestAnimationFrame(frame);
     const block = wrapper.querySelector('.mario-qblock');
     let isAnimating = false;
 
+    function playMarioSounds() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+
+      const jumpOsc = ctx.createOscillator();
+      const jumpGain = ctx.createGain();
+      jumpOsc.type = 'square';
+      jumpOsc.frequency.setValueAtTime(180, now);
+      jumpOsc.frequency.exponentialRampToValueAtTime(620, now + 0.28);
+      jumpGain.gain.setValueAtTime(0.12, now);
+      jumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      jumpOsc.connect(jumpGain);
+      jumpGain.connect(ctx.destination);
+      jumpOsc.start(now);
+      jumpOsc.stop(now + 0.3);
+
+      const coinOsc = ctx.createOscillator();
+      const coinGain = ctx.createGain();
+      coinOsc.type = 'square';
+      coinOsc.frequency.setValueAtTime(987.77, now + 0.52);
+      coinOsc.frequency.setValueAtTime(1318.51, now + 0.60);
+      coinGain.gain.setValueAtTime(0.12, now + 0.52);
+      coinGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+      coinOsc.connect(coinGain);
+      coinGain.connect(ctx.destination);
+      coinOsc.start(now + 0.52);
+      coinOsc.stop(now + 0.95);
+    }
+
     pipe.addEventListener('click', (e) => {
       e.stopPropagation();
       if (isAnimating) return;
       isAnimating = true;
+      playMarioSounds();
 
       mario.classList.remove('jumping');
       block.classList.remove('hit');
@@ -1112,8 +1141,9 @@ requestAnimationFrame(frame);
         isAnimating = false;
       }, 1200);
     });
+  }
 
-    // Mostra il tubo SOLO quando è aperto il menù della Cucina Italiana
+          // Mostra il tubo SOLO quando è aperto il menù della Cucina Italiana
     const observer = new MutationObserver(() => {
       const sub = sheet.querySelector('.menu-sub');
       const isItalian = sub && sub.textContent.toUpperCase().includes('ITALIANA');
