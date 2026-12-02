@@ -1142,15 +1142,6 @@ requestAnimationFrame(frame);
       }, 1200);
     });
   }
-
-          // Mostra il tubo SOLO quando è aperto il menù della Cucina Italiana
-    const observer = new MutationObserver(() => {
-      const sub = sheet.querySelector('.menu-sub');
-      const isItalian = sub && sub.textContent.toUpperCase().includes('ITALIANA');
-      wrapper.style.display = isItalian ? 'block' : 'none';
-    });
-    observer.observe(sheet, { childList: true, subtree: true, attributes: true });
-  })();
 </script>
     <!-- MENU A FORMA DI TOVAGLIOLO -->
 <style>
