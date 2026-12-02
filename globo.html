@@ -19,59 +19,176 @@
       cursor: grab;
     }
     canvas#globeCanvas:active { cursor: grabbing; }
-
-    /* MENU A FORMA DI TOVAGLIOLO */
+        /* TOVAGLIOLO DI STOFFA PIEGATO IN BASSO */
     .napkin-nav {
       position: fixed;
-      bottom: 20px;
+      bottom: 24px;
       left: 50%;
-      transform: translateX(-50%) rotate(-0.8deg);
+      transform: translateX(-50%) rotate(-1.2deg);
       z-index: 9999;
       display: flex;
       align-items: center;
       gap: 10px;
-      background-color: #faf6ee;
-      background-image: 
-        linear-gradient(90deg, rgba(180, 160, 135, 0.08) 1px, transparent 1px),
-        linear-gradient(rgba(180, 160, 135, 0.08) 1px, transparent 1px);
-      background-size: 8px 8px;
-      padding: 10px 18px;
-      border-radius: 4px;
-      border: 1px solid #dfd5c5;
-      outline: 1.5px dashed #c4b59e;
-      outline-offset: -5px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(210, 195, 170, 0.4);
+      padding: 12px 22px;
+      /* Trama tessile tipo lino naturale */
+      background-color: #faf4e8;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(160, 130, 95, 0.06) 0px, rgba(160, 130, 95, 0.06) 1px, transparent 1px, transparent 4px),
+        repeating-linear-gradient(90deg, rgba(160, 130, 95, 0.06) 0px, rgba(160, 130, 95, 0.06) 1px, transparent 1px, transparent 4px),
+        linear-gradient(115deg, rgba(255,255,255,0.6) 0%, rgba(235,222,198,0.4) 48%, rgba(210,190,158,0.35) 50%, rgba(250,244,232,0.7) 52%);
+      border-radius: 6px 14px 8px 12px;
+      box-shadow:
+        0 10px 22px rgba(35, 20, 8, 0.35),
+        0 2px 5px rgba(35, 20, 8, 0.2),
+        inset 0 0 14px rgba(185, 155, 115, 0.25);
+      border: 1px solid #e2d3b7;
     }
+
+    /* Cucitura interna del tovagliolo */
     .napkin-nav::before {
       content: "";
       position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 48%, rgba(160,140,110,0.08) 50%, transparent 52%);
+      inset: 5px;
+      border: 1.5px dashed rgba(184, 59, 54, 0.45);
+      border-radius: 4px 10px 6px 9px;
       pointer-events: none;
     }
+
+    /* Angolino ripiegato in alto a destra */
+    .napkin-nav::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      right: -1px;
+      width: 18px;
+      height: 18px;
+      background: linear-gradient(225deg, transparent 48%, rgba(160, 130, 95, 0.25) 50%, #efe4cf 54%, #faf4e8 100%);
+      border-bottom-left-radius: 5px;
+      box-shadow: -2px 2px 4px rgba(0, 0, 0, 0.12);
+      pointer-events: none;
+    }
+
     .napkin-nav a {
       position: relative;
+      z-index: 1;
       text-decoration: none;
-      color: #5c4938;
-      padding: 7px 16px;
-      border-radius: 3px;
-      font-size: 13px;
-      font-weight: 700;
+      color: #5c4228;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-family: "Georgia", serif;
+      font-size: 13.5px;
+      font-weight: bold;
       letter-spacing: 0.3px;
       transition: all 0.2s ease;
     }
-    .napkin-nav a:hover { background: rgba(180, 155, 125, 0.18); }
+
+    .napkin-nav a:hover {
+      background: rgba(184, 59, 54, 0.1);
+      color: #3e2712;
+    }
+
     .napkin-nav a.active {
       background: #b83b36;
       color: #fffdf9;
-      box-shadow: 0 2px 6px rgba(184, 59, 54, 0.35);
+      box-shadow: 0 3px 8px rgba(184, 59, 54, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+      transform: rotate(0.6deg);
+    }
+        /* INTERFACCIA PAPIRO IN ALTO A SINISTRA */
+    .papyrus-panel {
+      position: fixed;
+      top: 22px;
+      left: 22px;
+      z-index: 9999;
+      width: 220px;
+      background: linear-gradient(135deg, #f3e3c3 0%, #e4cca0 50%, #d5b482 100%);
+      border-left: 2px solid #b58d58;
+      border-right: 2px solid #b58d58;
+      padding: 14px 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(139, 90, 43, 0.25);
+      font-family: "Georgia", serif;
+      color: #3e2712;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      border-radius: 2px;
+    }
+
+    /* Bastoncini arrotolati sopra e sotto il papiro */
+    .papyrus-panel::before,
+    .papyrus-panel::after {
+      content: "";
+      position: absolute;
+      left: -10px;
+      right: -10px;
+      height: 12px;
+      background: linear-gradient(180deg, #b88c52 0%, #f0dbb4 35%, #8c6230 100%);
+      border-radius: 6px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+      border: 1px solid #6e4a1e;
+    }
+    .papyrus-panel::before { top: -8px; }
+    .papyrus-panel::after { bottom: -8px; }
+
+    .papyrus-title {
+      font-size: 13px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-align: center;
+      border-bottom: 1px dashed #8c6230;
+      padding-bottom: 6px;
+      margin-bottom: 2px;
+      color: #543314;
+    }
+
+    .papyrus-btn {
+      background: rgba(255, 248, 231, 0.65);
+      border: 1px solid #9c713c;
+      color: #3e2712;
+      padding: 8px 10px;
+      font-family: "Georgia", serif;
+      font-size: 12.5px;
+      font-weight: bold;
+      border-radius: 3px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      box-shadow: 0 1px 3px rgba(62, 39, 18, 0.15);
+    }
+
+    .papyrus-btn:hover {
+      background: #fff8e7;
+      transform: translateX(2px);
+    }
+
+    .papyrus-btn.active {
+      background: #8c2d19;
+      color: #fdf5e6;
+      border-color: #5c190b;
+    }
+
+    .papyrus-btn.back-btn {
+      background: #4a3520;
+      color: #f3e3c3;
+      border-color: #2b1d0e;
+      text-align: center;
+      margin-top: 2px;
+    }
+    .papyrus-btn.back-btn:hover {
+      background: #63472b;
     }
   </style>
 </head>
 <body>
 
   <canvas id="globeCanvas"></canvas>
-
+    <div class="papyrus-panel">
+    <div class="papyrus-title">📜 Diario di Bordo</div>
+    <button id="btnModePins" class="papyrus-btn active">📍 Pin Nazioni</button>
+    <button id="btnModeAll" class="papyrus-btn">🍽️ Tutti i Piatti</button>
+    <button id="btnToggleRot" class="papyrus-btn">⏸️ Ferma Rotazione</button>
+    <button id="btnBackCountry" class="papyrus-btn back-btn" style="display: none;">↩️ Torna al Mondo</button>
+  </div>
   <nav class="napkin-nav">
     <a href="index.html">🍽️ Mappa t-SNE</a>
     <a href="globo.html" class="active">🌍 Mappamondo 3D</a>
@@ -233,8 +350,9 @@ for (const [country, data] of Object.entries(countryGroups)) {
     const avgLng = data.lngs.reduce((a, b) => a + b, 0) / data.lngs.length;
     COUNTRY_PINS.push({ country, lat: avgLat, lng: avgLng, count: data.count });
 }
-
-let activeCountry = null; // Nessun paese selezionato all'inizio
+    let activeCountry = null; // Nessun paese selezionato all'inizio
+let viewMode = 'pins'; // 'pins' = solo pin grandi, 'all' = tutti i piatti insieme
+let autoRotate = true; // Controlla se il globo gira da solo
         function drawFlagPin(ctx, x, y, country, scale = 1) {
       ctx.save();
       const s = Math.max(0.75, Math.min(1.35, scale));
@@ -450,7 +568,7 @@ let activeCountry = null; // Nessun paese selezionato all'inizio
 
     function draw() {
       ctx.clearRect(0, 0, W, H);
-      if (!dragging) rotY += 0.002;
+          if (!dragging && autoRotate) rotY += 0.002;
             R = Math.min(W, H) * 0.36 * zoom;
       const cx = W / 2, cy = H / 2;
       ctx.save();
@@ -581,46 +699,60 @@ let activeCountry = null; // Nessun paese selezionato all'inizio
       ctx.strokeStyle = 'rgba(235, 200, 160, 0.28)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-          // 8. Livello 1: Pin giganti per nazione | Livello 2: Polaroid nella regione
-    const isCountryZoomed = activeCountry !== null && zoom >= 1.45;
-    if (zoom < 1.35) activeCountry = null; // Reset se si torna indietro con la rotellina
+        canvas.addEventListener('click', (e) => {
+    if (!window.HIT_TARGETS) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
 
-    window.HIT_TARGETS = []; // Salva le aree cliccabili per il mouse
+    for (const target of window.HIT_TARGETS) {
+      if (target.type === 'country' && Math.hypot(mx - target.x, my - target.y) <= target.r) {
+        activeCountry = target.country;
+        autoRotate = false; // Ferma la rotazione per esplorare comodamente il paese
+        document.getElementById('btnToggleRot').textContent = '▶️ Avvia Rotazione';
+        rotY = -(target.lng * Math.PI / 180);
+        rotX = Math.max(-1.15, Math.min(1.15, target.lat * Math.PI / 180));
+        zoom = 3.4; // Zoom molto più ravvicinato sul singolo paese
+        break;
+      }
+    }
+  });
 
-    if (!isCountryZoomed) {
-        // MOSTRA SOLO I PIN GIGANTI NAZIONALI
-        for (const cp of COUNTRY_PINS) {
-            const p = project(cp.lat, cp.lng);
-            if (p.z > R * 0.15) {
-                drawBigCountryPin(ctx, p.x, p.y, cp.country);
-                window.HIT_TARGETS.push({
-                    type: 'country',
-                    country: cp.country,
-                    lat: cp.lat,
-                    lng: cp.lng,
-                    x: p.x,
-                    y: p.y - 38,
-                    r: 22
-                });
-            }
-        }
-    } else {
-        // MOSTRA SOLO LE FOTO DEL PAESE CLICCATO (piccole da lontano, grandi se zoomi)
-        const visiblePins = [];
-        for (const item of POLAROIDS) {
-            if (item.country !== activeCountry) continue;
-            const p = project(item.lat, item.lng);
-            if (p.z > R * 0.15) {
-                visiblePins.push({ item, anchorX: p.x, anchorY: p.y, x: p.x, y: p.y, z: p.z });
-            }
-        }
+  // COLLEGAMENTO TASTI DEL PAPIRO
+  const btnModePins = document.getElementById('btnModePins');
+  const btnModeAll = document.getElementById('btnModeAll');
+  const btnToggleRot = document.getElementById('btnToggleRot');
+  const btnBackCountry = document.getElementById('btnBackCountry');
 
-        // Scala dinamica: piccole a zoom medio, si ingrandiscono zoomando molto
-        const scale = Math.min(1.5, Math.max(0.28, (zoom - 1.2) * 0.55));
-        const cardW = 26 * scale;
-        const cardH = 33 * scale;
-        const minDistX = cardW + 2;
-        const minDistY = cardH + 3;
+  btnModePins.addEventListener('click', () => {
+    viewMode = 'pins';
+    activeCountry = null;
+    zoom = 1;
+    btnModePins.classList.add('active');
+    btnModeAll.classList.remove('active');
+  });
+
+  btnModeAll.addEventListener('click', () => {
+    viewMode = 'all';
+    activeCountry = null;
+    btnModeAll.classList.add('active');
+    btnModePins.classList.remove('active');
+  });
+
+  btnToggleRot.addEventListener('click', () => {
+    autoRotate = !autoRotate;
+    btnToggleRot.textContent = autoRotate ? '⏸️ Ferma Rotazione' : '▶️ Avvia Rotazione';
+  });
+
+  btnBackCountry.addEventListener('click', () => {
+    activeCountry = null;
+    viewMode = 'pins';
+    zoom = 1;
+    btnModePins.classList.add('active');
+    btnModeAll.classList.remove('active');
+  });
+
+  draw();
       // Risolve eventuali sovrapposizioni tra Polaroid vicine
       for (let iter = 0; iter < 10; iter++) {
         for (let i = 0; i < visiblePins.length; i++) {
@@ -713,25 +845,61 @@ let activeCountry = null; // Nessun paese selezionato all'inizio
 }
     requestAnimationFrame(draw);
 }
-
-canvas.addEventListener('click', (e) => {
+    draw();
+      canvas.addEventListener('click', (e) => {
     if (!window.HIT_TARGETS) return;
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
 
     for (const target of window.HIT_TARGETS) {
-        if (target.type === 'country' && Math.hypot(mx - target.x, my - target.y) <= target.r) {
-            activeCountry = target.country;
-            rotY = -(target.lng * Math.PI / 180);
-            rotX = Math.max(-1.15, Math.min(1.15, target.lat * Math.PI / 180));
-            zoom = 1.85;
-            break;
-        }
+      if (target.type === 'country' && Math.hypot(mx - target.x, my - target.y) <= target.r) {
+        activeCountry = target.country;
+        autoRotate = false; // Ferma la rotazione per esplorare comodamente il paese
+        document.getElementById('btnToggleRot').textContent = '▶️ Avvia Rotazione';
+        rotY = -(target.lng * Math.PI / 180);
+        rotX = Math.max(-1.15, Math.min(1.15, target.lat * Math.PI / 180));
+        zoom = 3.4; // Zoom molto più ravvicinato sul singolo paese
+        break;
+      }
     }
-});
+  });
 
-    draw();
+  // COLLEGAMENTO TASTI DEL PAPIRO
+  const btnModePins = document.getElementById('btnModePins');
+  const btnModeAll = document.getElementById('btnModeAll');
+  const btnToggleRot = document.getElementById('btnToggleRot');
+  const btnBackCountry = document.getElementById('btnBackCountry');
+
+  btnModePins.addEventListener('click', () => {
+    viewMode = 'pins';
+    activeCountry = null;
+    zoom = 1;
+    btnModePins.classList.add('active');
+    btnModeAll.classList.remove('active');
+  });
+
+  btnModeAll.addEventListener('click', () => {
+    viewMode = 'all';
+    activeCountry = null;
+    btnModeAll.classList.add('active');
+    btnModePins.classList.remove('active');
+  });
+
+  btnToggleRot.addEventListener('click', () => {
+    autoRotate = !autoRotate;
+    btnToggleRot.textContent = autoRotate ? '⏸️ Ferma Rotazione' : '▶️ Avvia Rotazione';
+  });
+
+  btnBackCountry.addEventListener('click', () => {
+    activeCountry = null;
+    viewMode = 'pins';
+    zoom = 1;
+    btnModePins.classList.add('active');
+    btnModeAll.classList.remove('active');
+  });
+
+  draw();
 </script>
 </body>
 </html>
