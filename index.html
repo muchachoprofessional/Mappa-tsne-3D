@@ -1210,5 +1210,40 @@ requestAnimationFrame(frame);
   <a href="index.html" class="active">🍽️ Mappa t-SNE</a>
   <a href="globo.html">🌍 Mappamondo 3D</a>
 </nav>
+   <audio id="suonoApertura" src="WhatsApp Audio 2026-12-02 at 16.26.21.mpeg" preload="auto"></audio>
+
+<script>
+  const audioMappa = document.getElementById('suonoApertura');
+  const btnAudio = document.getElementById('toggleAudioBtn');
+  audioMappa.volume = 0.5;
+  let audioAttivo = true;
+
+  // Parte all'apertura (o al primo clic sulla pagina se il browser lo blocca)
+  window.addEventListener('load', () => {
+    if (audioAttivo) {
+      audioMappa.play().catch(() => {
+        document.addEventListener('click', (e) => {
+          if (audioAttivo && e.target.id !== 'toggleAudioBtn') {
+            audioMappa.play();
+          }
+        }, { once: true });
+      });
+    }
+  });
+
+  // Collegamento al pulsante Audio: ON / OFF
+  if (btnAudio) {
+    btnAudio.addEventListener('click', () => {
+      audioAttivo = !audioAttivo;
+      if (audioAttivo) {
+        btnAudio.textContent = '🔊 Audio: ON';
+        audioMappa.play();
+      } else {
+        btnAudio.textContent = '🔇 Audio: OFF';
+        audioMappa.pause();
+      }
+    });
+  }
+</script>
 </body>
 </html>
