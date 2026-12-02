@@ -1125,6 +1125,7 @@ requestAnimationFrame(frame);
       coinOsc.start(now + 0.52);
       coinOsc.stop(now + 0.95);
     }
+          pipe.addEventListener('click', (e) => {
       e.stopPropagation();
       if (isAnimating) return;
       isAnimating = true;
